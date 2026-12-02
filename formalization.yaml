@@ -1,0 +1,167 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Ellipses Maximize the Haar Measure of Almost-Symmetries in Dimension 2 (MathOverflow 160754)"
+  description: >-
+    Unconditional, completely self-contained Lean 4 resolution of Question 3 of
+    MathOverflow post 160754 (Juan-Carlos Alvarez Paiva, March 18, 2014, edited
+    March 19, 2014, "An affine invariant of convex bodies"), with companion AMS
+    LaTeX paper in paper/mathoverflow_160754.tex. Proves that for every compact
+    convex body K in R^2 containing the origin in its interior and every
+    lambda >= 1, the GL(2, R) Haar measure rho(K, lambda) of the shell
+    R(K, lambda) = {A in GL(2, R) : lambda^{-1} K <= A(K) <= lambda K} is
+    maximized by the closed Euclidean unit disk D (and hence by every
+    origin-centered ellipse S(D)), with exact closed form
+    rho(D, lambda) = 4 pi^2 (lambda^2 - lambda^{-2} - 4 log lambda) and
+    componentwise bounds rho^+(K, lambda) <= rho^+(D, lambda) and
+    rho^-(K, lambda) <= rho^-(D, lambda) both equal to
+    2 pi^2 (lambda^2 - lambda^{-2} - 4 log lambda), together with a sharp
+    two-dimensional de Sitter slab inequality, a sharp pi-periodic
+    circle-cotangent inequality, and self-contained proofs of Schmidt's planar
+    hyperbolic isodiametric inequality and the planar symmetric Blaschke-Santalo
+    inequality.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.MG", "math.CA"]
+  msc2020: ["52A40", "28C10", "52A10", "53C50", "34C25"]
+
+sources:
+  - title: "Ellipses Maximize the Haar Measure of Almost-Symmetries in Dimension 2"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_160754.tex"
+    relationship: "other"
+    note: "Complete, self-contained proof of Question 3 of MathOverflow 160754, its componentwise orientation-preserving and orientation-reversing bounds, exact closed-form disk and ellipse Haar measures, the sharp 2D de Sitter slab inequality, the sharp circle-cotangent inequality via trace-free SL(2, R) periodic Riccati monodromy and planar symmetric Blaschke-Santalo, and Schmidt's planar hyperbolic isodiametric inequality, accompanied by paper/mathoverflow_160754.tex and paper/mathoverflow_160754.pdf."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "An affine invariant of convex bodies"
+    contributors:
+      - name: "Juan-Carlos Alvarez Paiva"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/160754"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/160754"
+    relationship: "background"
+    note: "MathOverflow question 160754 (asked March 18, 2014; edited March 19, 2014), introducing the GL(n, R) Haar measure rho((K, 0), lambda) of lambda-almost-symmetries and asking in Question 3 whether ellipsoids maximize rho, at least in dimension 2; higher dimensions n >= 3 and Questions 1, 2, 4, 5, and 6 remain open."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Der Brunn-Minkowskische Satz und sein Spiegeltheorem sowie die isoperimetrische Eigenschaft der Kugel in der euklidischen und hyperbolischen Geometrie"
+    authors:
+      - "Erhard Schmidt"
+    type: "article"
+    location: "Mathematische Annalen 120 (1948), 307-422"
+    relationship: "background"
+    note: "Establishes the hyperbolic isodiametric inequality; the two-dimensional case is proved from first principles via horocyclic Steiner symmetrization in Mathoverflow160754/HyperbolicAndCotangent.lean."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "On the Blaschke-Santalo inequality"
+    authors:
+      - "Mathieu Meyer"
+      - "Alain Pajor"
+    id: "https://doi.org/10.1007/BF01199119"
+    type: "article"
+    location: "Archiv der Mathematik (Basel) 55 (1990), no. 1, 82-93"
+    relationship: "background"
+    note: "Steiner-symmetrization proof of the Blaschke-Santalo inequality (Blaschke 1917, Santalo 1949); the planar origin-symmetric case is proved from first principles in Mathoverflow160754/HyperbolicAndCotangent.lean."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+environment:
+  language: "lean4"
+  language_version: "leanprover/lean4:v4.35.0-rc2"
+  build_command: "lake build"
+  dependencies:
+    - name: "mathlib"
+      url: "https://github.com/leanprover-community/mathlib4"
+      version: "v4.35.0-rc2"
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system discovering and formalizing the origin-symmetrization reduction, the radial and trace-fiber GL(2, R) Haar disintegration, Schmidt's 2D hyperbolic isodiametric inequality via horocyclic Steiner symmetrization, the sharp 2D de Sitter slab inequality via null rulings and Helly-Zorn selection, the sharp circle-cotangent inequality via trace-free SL(2, R) periodic Riccati monodromy, planar symmetric Blaschke-Santalo, and Steklov regularization, and the exact disk and ellipse evaluations in Lean 4, with independent referee and comparator verification and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 3 hours end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from Question 3 of MathOverflow post 160754; formalized across two modules (6,310 and 4,029 lines, both strictly under 10,000 lines) over 9 selective non-deprecated Mathlib imports without sorry, decide, native_decide, maxHeartbeats overrides, or non-standard axioms."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered and formalized the proof in Mathoverflow160754/HyperbolicAndCotangent.lean and Mathoverflow160754.lean and authored paper/mathoverflow_160754.tex."
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and official comparator against a 160-line pure-Mathlib Challenge.lean across all fifteen exported theorems (zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, Quot.sound), verbatim statement-fidelity audit against Question 3 of MathOverflow post 160754, and programmatic declaration and line-number alignment check against paper/mathoverflow_160754.tex."
+
+alignment:
+  namespace: "Mathoverflow160754"
+  statements:
+    - source: "Theorem 1.1 (paper/mathoverflow_160754.tex); affirmative resolution of MathOverflow 160754, Question 3"
+      lean: "Mathoverflow160754.mathoverflow_160754"
+      module: "Mathoverflow160754"
+      status: "proved"
+      note: "Proves rho(K, lambda) <= rho(disk, lambda) for every compact convex K in R^2 with 0 in int(K) and every lambda >= 1."
+    - source: "Theorem 1.1 (paper/mathoverflow_160754.tex); orientation-preserving Haar bound"
+      lean: "Mathoverflow160754.rhoPos_le"
+      module: "Mathoverflow160754"
+      status: "proved"
+      note: "Proves rho^+(K, lambda) <= rho^+(disk, lambda) for every compact convex K in R^2 with 0 in int(K) and every lambda >= 1."
+    - source: "Theorem 1.1 (paper/mathoverflow_160754.tex); orientation-reversing Haar bound"
+      lean: "Mathoverflow160754.rhoNeg_le"
+      module: "Mathoverflow160754"
+      status: "proved"
+      note: "Proves rho^-(K, lambda) <= rho^-(disk, lambda) for every compact convex K in R^2 with 0 in int(K) and every lambda >= 1."
+    - source: "Theorem 1.1 (paper/mathoverflow_160754.tex); closed-form GL(2, R) Haar measure on the Euclidean unit disk"
+      lean: "Mathoverflow160754.rho_disk"
+      module: "Mathoverflow160754"
+      status: "proved"
+      note: "Proves rho(disk, lambda) = 4 pi^2 (lambda^2 - lambda^{-2} - 4 log lambda) for all lambda >= 1."
+    - source: "Theorem 1.1 (paper/mathoverflow_160754.tex); closed-form GL^+(2, R) Haar measure on the unit disk"
+      lean: "Mathoverflow160754.rhoPos_disk"
+      module: "Mathoverflow160754"
+      status: "proved"
+      note: "Proves rho^+(disk, lambda) = 2 pi^2 (lambda^2 - lambda^{-2} - 4 log lambda) for all lambda >= 1."
+    - source: "Theorem 1.1 (paper/mathoverflow_160754.tex); closed-form GL^-(2, R) Haar measure on the unit disk"
+      lean: "Mathoverflow160754.rhoNeg_disk"
+      module: "Mathoverflow160754"
+      status: "proved"
+      note: "Proves rho^-(disk, lambda) = 2 pi^2 (lambda^2 - lambda^{-2} - 4 log lambda) for all lambda >= 1."
+    - source: "Theorem 1.1 (paper/mathoverflow_160754.tex); equality on every origin-centered ellipse"
+      lean: "Mathoverflow160754.rho_ellipse"
+      module: "Mathoverflow160754"
+      status: "proved"
+      note: "Proves rho(S(disk), lambda) = 4 pi^2 (lambda^2 - lambda^{-2} - 4 log lambda) for every S in GL(2, R) and lambda >= 1."
+    - source: "Section 6.1 (paper/mathoverflow_160754.tex); GL(2, R) invariance of rho, rho^+, and rho^-"
+      lean: "Mathoverflow160754.rho_linear_image"
+      module: "Mathoverflow160754"
+      status: "proved"
+      note: "Proves rho(S(K), lambda) = rho(K, lambda) for every S in GL(2, R), alongside rhoPos_linear_image and rhoNeg_linear_image."
+    - source: "Theorem 1.3 (paper/mathoverflow_160754.tex); sharp two-dimensional de Sitter slab inequality"
+      lean: "Mathoverflow160754.de_sitter_slab_ineq"
+      module: "Mathoverflow160754"
+      status: "proved"
+      note: "Proves vol(F) <= 4 pi H for every measurable F in [0, 2 pi) x R with pairwise |lorentzIP(dsCyl p, dsCyl q)| <= 1 + 2 H^2, sharp by de_sitter_slab_disk."
+    - source: "Theorem 1.4 (paper/mathoverflow_160754.tex); sharp pi-periodic circle-cotangent inequality"
+      lean: "Mathoverflow160754.circle_cotangent_ineq"
+      module: "Mathoverflow160754.HyperbolicAndCotangent"
+      status: "proved"
+      note: "Proves integral_0^pi c(u) du <= pi H for every bounded pi-periodic interval-integrable c satisfying (c(u) - q)(c(v) + q) <= H^2 (1 + q^2) for q = cot(v - u), 0 < v - u < pi."
+    - source: "Theorem 1.2 (paper/mathoverflow_160754.tex); Schmidt's planar hyperbolic isodiametric inequality (1948)"
+      lean: "Mathoverflow160754.hyperbolic_isodiametric_2d"
+      module: "Mathoverflow160754.HyperbolicAndCotangent"
+      status: "proved"
+      note: "Proves from first principles that hypArea(E) <= 2 pi (sqrt(1 + S^2) - 1) for every measurable E in H^2 with pairwise hypDistSq <= 4 S^2, sharp by hypArea_disk."

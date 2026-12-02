@@ -1,0 +1,1411 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+
+\DeclareRobustCommand{\leandecl}[1]{\texttt{\allowbreak #1}}
+
+\numberwithin{equation}{section}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title[Haar Measure of Almost-Symmetries in Dimension $2$]{Ellipses Maximize the Haar Measure of Almost-Symmetries in Dimension $2$}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 52A40, 28C10; Secondary 52A10, 53C50, 34C25}
+\keywords{Convex bodies, affine invariants, Haar measure, almost-symmetries, de Sitter plane, isodiametric inequality, Blaschke--Santal\'o inequality, Riccati equation, Lean~4}
+
+\begin{document}
+
+\begin{abstract}
+Let $K \subset \mathbb{R}^2$ be a compact convex body containing the origin in its interior, and
+let $\lambda \geq 1$. Following J.-C. \'Alvarez Paiva (MathOverflow question 160754, March 2014),
+define the shell of $\lambda$-almost-symmetries
+\[
+\mathcal{R}(K,\lambda)
+  = \bigl\{A \in \mathrm{GL}(2,\mathbb{R}) : \lambda^{-1} K \subseteq A(K) \subseteq \lambda K\bigr\}
+\]
+and its unimodular Haar measure
+\[
+\rho(K,\lambda) = \int_{\mathcal{R}(K,\lambda)} \frac{dA}{|\det A|^2},
+\]
+which is invariant under $K \mapsto S(K)$ for all $S \in \mathrm{GL}(2,\mathbb{R})$. We answer
+Question 3 of \'Alvarez Paiva in the affirmative: for every compact convex body $K \subset \mathbb{R}^2$
+with $0 \in \mathrm{int}(K)$ and every $\lambda \geq 1$,
+\[
+\rho(K,\lambda) \leq \rho(D,\lambda) = 4\pi^2\bigl(\lambda^2 - \lambda^{-2} - 4\log\lambda\bigr),
+\]
+where $D = \{x \in \mathbb{R}^2 : x_1^2 + x_2^2 \leq 1\}$ is the closed Euclidean unit disk, so
+every origin-centered ellipse attains equality. In fact, the sharp bound
+$\rho^{\pm}(K,\lambda) \leq \rho^{\pm}(D,\lambda) = 2\pi^2(\lambda^2 - \lambda^{-2} - 4\log\lambda)$
+holds separately on the orientation-preserving and orientation-reversing components
+$\mathrm{GL}^{\pm}(2,\mathbb{R})$.
+
+After origin-symmetrization $K_s = K \cap (-K)$ and a radial/layer-cake disintegration of Haar
+measure over trace fibers of $\mathrm{SL}^{\pm}(2,\mathbb{R})$, elliptic fibers reduce via a
+spectral-radius trace bound to E. Schmidt's two-dimensional hyperbolic isodiametric inequality,
+while both hyperbolic and reflection fibers reduce to a standalone sharp isodiametric-type
+inequality in the two-dimensional de Sitter space $\mathrm{dS}^2$: every measurable subset
+$F \subseteq \mathrm{dS}^2$ whose pairwise Lorentz inner products satisfy
+$|\langle w, w'\rangle_{2,1}| \leq 1 + 2H^2$ ($H \geq 0$) has invariant area at most $4\pi H$, with
+equality for the symmetric slab $|z| \leq H$. Using the two reguli of null lines on $\mathrm{dS}^2$,
+we reduce the de Sitter slab inequality to a sharp circle-cotangent inequality, which we prove by
+combining $\mathrm{SL}(2,\mathbb{R})$ Floquet monodromy of a periodic Riccati family with an
+Ermakov--Pinney consequence of the two-dimensional origin-symmetric Blaschke--Santal\'o inequality.
+All results --- including self-contained proofs of the planar Blaschke--Santal\'o inequality and
+Schmidt's planar hyperbolic isodiametric inequality --- are formalized in Lean 4 with Mathlib with
+no unproved assertions and only the standard axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}
+
+
+\subsection{The Haar shell invariant of \'Alvarez Paiva}
+
+In March 2014, J.-C. \'Alvarez Paiva \cite{AlvarezPaiva2014} introduced a one-parameter family of $\mathrm{GL}(n,\mathbb{R})$
+invariants of a convex body $K \subset \mathbb{R}^n$ containing the origin in its interior: for
+$\lambda \geq 1$, set
+\begin{gather*}
+\mathcal{R}(K,\lambda)
+  = \bigl\{A \in \mathrm{GL}(n,\mathbb{R}) : \lambda^{-1} K \subseteq A(K) \subseteq \lambda K\bigr\},\\
+\rho(K,\lambda) = \int_{\mathcal{R}(K,\lambda)} \frac{dA}{|\det A|^n},
+\end{gather*}
+where $dA$ denotes Lebesgue measure on $\mathbb{R}^{n \times n} \cong \mathbb{R}^{n^2}$. Note that
+the inclusion $\lambda^{-1} K \subseteq A(K)$ together with $0 \in \mathrm{int}(K)$ automatically
+forces $\det A \neq 0$. Because conjugation $A \mapsto S A S^{-1}$ lies in
+$\mathrm{SL}(\mathbb{R}^{n \times n})$ (its Jacobian determinant is $(\det S)^n (\det S^{-1})^n = 1$)
+and maps $\mathcal{R}(K,\lambda)$ onto $\mathcal{R}(S(K),\lambda)$ while preserving $\det A$, the
+quantity $\rho(K,\lambda)$ satisfies $\rho(S(K),\lambda) = \rho(K,\lambda)$ for every
+$S \in \mathrm{GL}(n,\mathbb{R})$. Intuitively, $\rho(K,\lambda)$ measures the size of the
+neighborhood of approximate linear symmetries of $(K,0)$ at distortion scale $\lambda$.
+
+Question 3 of \cite{AlvarezPaiva2014} observes that one can fit many linear images of an origin-centered ellipsoid $E$
+inside the shell between $\lambda^{-1} E$ and $\lambda E$, suggesting that centered ellipsoids
+maximize $\rho(\cdot,\lambda)$, and asks whether this can be verified at least in dimension $n = 2$.
+Our main theorem answers this question affirmatively and determines the exact maximum, together
+with its equal split across the two connected components
+$\mathrm{GL}^{+}(2,\mathbb{R}) = \{A : \det A > 0\}$ and
+$\mathrm{GL}^{-}(2,\mathbb{R}) = \{A : \det A < 0\}$.
+
+Write $\mathcal{R}^{+}(K,\lambda) = \{A \in \mathcal{R}(K,\lambda) : \det A > 0\}$,
+$\mathcal{R}^{-}(K,\lambda) = \{A \in \mathcal{R}(K,\lambda) : \det A < 0\}$, and
+\[
+\rho^{\pm}(K,\lambda) = \int_{\mathcal{R}^{\pm}(K,\lambda)} \frac{dA}{|\det A|^2},
+\qquad
+\rho(K,\lambda) = \rho^{+}(K,\lambda) + \rho^{-}(K,\lambda).
+\]
+
+
+\begin{theorem}[Main theorem; \leandecl{mathoverflow\_\allowbreak 160754}, \leandecl{rho\_\allowbreak disk}, \leandecl{rho\_\allowbreak ellipse}, \leandecl{rhoPos\_\allowbreak le}, \leandecl{rhoNeg\_\allowbreak le}, \leandecl{rhoPos\_\allowbreak disk}, \leandecl{rhoNeg\_\allowbreak disk}] % Theorem 1.1
+Let $K \subset \mathbb{R}^2$ be a compact convex set with $0 \in \mathrm{int}(K)$, and let
+$D = \{x \in \mathbb{R}^2 : x_1^2 + x_2^2 \leq 1\}$. For every $\lambda \geq 1$:
+
+\begin{enumerate}
+\item ($\mathrm{GL}(2,\mathbb{R})$ invariance) For every $S \in \mathrm{GL}(2,\mathbb{R})$,
+  $\rho^{+}(S(K),\lambda) = \rho^{+}(K,\lambda)$, $\rho^{-}(S(K),\lambda) = \rho^{-}(K,\lambda)$,
+  and $\rho(S(K),\lambda) = \rho(K,\lambda)$.
+\item (Componentwise extremal inequality)
+\end{enumerate}
+\[
+\rho^{+}(K,\lambda) \leq \rho^{+}(D,\lambda)
+   \qquad\text{and}\qquad
+   \rho^{-}(K,\lambda) \leq \rho^{-}(D,\lambda),
+\]
+and consequently $\rho(K,\lambda) \leq \rho(D,\lambda)$.
+\begin{enumerate}
+\item (Exact evaluation on ellipses) For every $\lambda \geq 1$ and every $S \in \mathrm{GL}(2,\mathbb{R})$,
+\end{enumerate}
+\[
+\rho^{+}(D,\lambda) = \rho^{-}(D,\lambda)
+     = 2\pi^2\bigl(\lambda^2 - \lambda^{-2} - 4\log\lambda\bigr),
+\]
+\[
+\rho(S(D),\lambda) = \rho(D,\lambda)
+     = 4\pi^2\bigl(\lambda^2 - \lambda^{-2} - 4\log\lambda\bigr).
+\]
+\end{theorem}
+
+
+\subsection{Auxiliary geometric and analytic inequalities}
+
+A naive pointwise comparison of condition numbers fails: even after passing to an origin-symmetric
+body $K$ in John or L\"owner position, the condition-number sublevel set
+\[
+\mathcal{C}_K^{\varepsilon}(\tau)
+  = \bigl\{B \in \mathrm{GL}(2,\mathbb{R}) : \det B = \varepsilon,\,
+      \|B\|_K \|B^{-1}\|_K \leq \tau^2\bigr\}
+\]
+for $\varepsilon \in \{+1,-1\}$ and $\tau \geq 1$
+is \textbf{not} contained in any conjugate of $\mathcal{C}_D^{\varepsilon}(\tau)$ (e.g., for a regular
+hexagon $K$, an order-$6$ rotation $R_{\pi/3}$ lies in $\mathcal{C}_K^{+}(1)$ with
+$\|R_{\pi/3}\|_K \|R_{\pi/3}^{-1}\|_K = 1$, whereas every conjugate $S R_{\pi/3} S^{-1}$ is an
+elliptic element of trace $1$ satisfying $\|B\|_D \|B^{-1}\|_D \geq 1$, and along a shear-rescaled
+hexagon the ratio $\|B\|_D\|B^{-1}\|_D / (\|B\|_K\|B^{-1}\|_K)$ can reach $4/3$; see Section 7).
+Instead, one must bound the \textbf{measure} of every trace slice
+$\mathcal{C}_K^{\varepsilon}(\tau) \cap \{\mathrm{tr}\,B = T\}$ simultaneously by the measure of
+the corresponding disk slice, using only the \textbf{pairwise} trace inequalities satisfied by elements
+$B_1, B_2 \in \mathcal{C}_K^{\varepsilon}(\tau)$.
+
+In the elliptic regime $\varepsilon = +1$, $|T| < 2$, each connected component of the trace slice
+$\{B \in \mathrm{SL}(2,\mathbb{R}) : \mathrm{tr}\,B = T\}$ is isometric to the hyperbolic upper
+half-plane $\mathbb{H}^2 = \{(x,y) \in \mathbb{R}^2 : y > 0\}$ with area element $y^{-2}\,dx\,dy$,
+and the pairwise trace bound becomes a hyperbolic diameter constraint, controlled by E. Schmidt's
+two-dimensional hyperbolic isodiametric inequality \cite{Schmidt1948}:
+
+
+\begin{theorem}[Planar hyperbolic isodiametric inequality; \leandecl{hyperbolic\_\allowbreak isodiametric\_\allowbreak 2d}, \leandecl{hypArea\_\allowbreak disk}] % Theorem 1.2
+Let $S \geq 0$, and let $E \subseteq \mathbb{H}^2$ be a measurable set such that
+\[
+\frac{(x_1 - x_2)^2 + (y_1 - y_2)^2}{y_1 y_2} \leq 4 S^2
+\qquad\text{for all }(x_1,y_1), (x_2,y_2) \in E.
+\]
+Then
+\[
+\mu_{\mathbb{H}}(E) = \int_E \frac{dx\,dy}{y^2}
+  \leq \mu_{\mathbb{H}}(\mathcal{D}_S) = 2\pi\bigl(\sqrt{1 + S^2} - 1\bigr),
+\]
+where $\mathcal{D}_S = \bigl\{(x,y) \in \mathbb{H}^2 : (x^2 + (y-1)^2)/y \leq 2(\sqrt{1+S^2} - 1)\bigr\}$
+is the closed hyperbolic disk around $(0,1)$ of hyperbolic radius $\mathrm{arsinh}\,S$ (hence
+hyperbolic diameter $2\,\mathrm{arsinh}\,S$).
+\end{theorem}
+
+In both the hyperbolic regime ($\varepsilon = +1$, $|T| > 2$) and the orientation-reversing
+reflection regime ($\varepsilon = -1$, $T \in \mathbb{R}$, where $T^2 - 4\varepsilon = T^2 + 4 > 0$
+automatically), the trace slice is a single-sheeted hyperboloid isomorphic to the two-dimensional
+de Sitter space
+\[
+\mathrm{dS}^2 = \bigl\{w = (w_1, w_2, w_3) \in \mathbb{R}^3 : w_1^2 + w_2^2 - w_3^2 = 1\bigr\}
+\]
+equipped with the Lorentz bilinear form
+$\langle w, w'\rangle_{2,1} = w_1 w_1' + w_2 w_2' - w_3 w_3'$ and cylindrical parametrization
+\[
+\varpi(\varphi, z) = \bigl(\sqrt{1+z^2}\cos\varphi,\, \sqrt{1+z^2}\sin\varphi,\, z\bigr),
+\qquad (\varphi, z) \in [0, 2\pi) \times \mathbb{R},
+\]
+in which the $\mathrm{O}(2,1)$-invariant measure is simply Lebesgue measure $d\varphi\,dz$.
+Remarkably, the combined pairwise bounds on $|\mathrm{tr}(B_1 B_2^{-1})|$ and
+$|\mathrm{tr}(B_1 B_2)|$ enforce both an upper and a lower bound on $\langle w, w'\rangle_{2,1}$,
+leading to the following sharp Lorentzian slab inequality of independent interest.
+
+
+\begin{theorem}[Sharp 2D de Sitter slab inequality; \leandecl{de\_\allowbreak sitter\_\allowbreak slab\_\allowbreak ineq}, \leandecl{de\_\allowbreak sitter\_\allowbreak slab\_\allowbreak disk}] % Theorem 1.3
+Let $H \geq 0$, and let $F \subseteq [0, 2\pi) \times \mathbb{R}$ be a measurable set such that
+\[
+\bigl|\langle \varpi(p), \varpi(q)\rangle_{2,1}\bigr| \leq 1 + 2 H^2
+\qquad\text{for all } p, q \in F.
+\]
+Then $\mathrm{vol}(F) \leq 4\pi H$, with equality for the symmetric slab
+$F_H = [0, 2\pi) \times [-H, H]$.
+\end{theorem}
+
+Observe that each point of $F_H$ satisfies
+$|\langle \varpi(\varphi_1, z_1), \varpi(\varphi_2, z_2)\rangle_{2,1}|
+\leq \sqrt{1+z_1^2}\sqrt{1+z_2^2} + |z_1 z_2| \leq (1+H^2) + H^2 = 1 + 2H^2$,
+and any $\mathrm{O}(2,1)$-image of $F_H$ has the same invariant area $4\pi H$ (forming a non-axis-aligned
+slab bounded by two parallel spacelike planes). The geometry of Theorem 1.3 is genuinely Lorentzian:
+no Euclidean or spherical Steiner symmetrization preserves the two-sided Lorentz constraint
+$|\langle w, w'\rangle_{2,1}| \leq 1 + 2H^2$. Instead, slicing $\mathrm{dS}^2$ along its null
+generators reduces Theorem 1.3 to the following sharp integral inequality on $\mathbb{R}/\pi\mathbb{Z}$.
+
+
+\begin{theorem}[Sharp circle-cotangent inequality; \leandecl{circle\_\allowbreak cotangent\_\allowbreak ineq}] % Theorem 1.4
+Let $H \geq 0$ and $M > 0$, and let $c : \mathbb{R} \to \mathbb{R}$ be a $\pi$-periodic function,
+interval-integrable on $[0, \pi]$, with $|c(u)| \leq M$ for all $u \in \mathbb{R}$. Assume that for
+all $u, v \in \mathbb{R}$ with $0 < v - u < \pi$, putting
+$q = \cot(v - u) = \cos(v - u)/\sin(v - u)$, one has
+\[
+\bigl(c(u) - q\bigr)\bigl(c(v) + q\bigr) \leq H^2\bigl(1 + q^2\bigr).
+\]
+Then
+\[
+\int_0^{\pi} c(u)\,du \leq \pi H,
+\]
+with equality for the constant function $c \equiv H$ (and, more generally, for the $\mathrm{SO}_0(2,1)$
+support profiles $c(u) = (H\sqrt{1 - a^2} + a\sin(2u - \theta_0))/(1 + a\cos(2u - \theta_0))$ with
+$|a| < 1$).
+\end{theorem}
+
+Setting $v = u + \pi/2$ (so $q = 0$) in Theorem 1.4 gives only $c(u)c(u+\pi/2) \leq H^2$, which
+allows $\int_0^{\pi} c$ to be arbitrarily large (take $c \approx \varepsilon^{-1}$ on one quarter-period
+and $c \approx \varepsilon H^2$ on the complementary quarter-period); it is the simultaneous
+constraint over all chords $v - u \notin \pi\mathbb{Z}$ that forces the sharp average bound $H$.
+When $c(u) > q(u)$ for a smooth $\pi$-periodic zero-mean solution of the Riccati equation
+\[
+q'(u) = 1 + q(u)^2 - \frac{(c(u) - q(u))^2}{\ell^2},
+\]
+writing $q = -\psi'/\psi$ converts Theorem 1.4 into an Ermakov--Pinney inequality
+$\int_0^{\pi} \sqrt{1 + \psi''/\psi}\,du \leq \pi$ governed by the two-dimensional origin-symmetric
+Blaschke--Santal\'o inequality \cite{Blaschke1917,Santalo1949}.
+
+
+\subsection{Organization of the paper}
+
+Section 2 proves the planar origin-symmetric Blaschke--Santal\'o inequality (via the Pr\'ekopa--Leindler
+inequality \cite{Prekopa1971,Leindler1972}, Ball's log-concavity argument \cite{Ball1986}, and Meyer--Pajor Steiner symmetrization \cite{MeyerPajor1990})
+and derives the sharp Ermakov--Pinney inequality. Section 3 establishes Theorem 1.2 (Schmidt's
+planar hyperbolic isodiametric inequality) via horocyclic Steiner symmetrization in two orthogonal
+directions fixing $i \in \mathbb{H}^2$. Section 4 proves Theorem 1.4 via $\mathrm{SL}(2,\mathbb{R})$
+Floquet monodromy of the periodic Riccati family and Steklov regularization of bounded measurable
+profiles. Section 5 proves Theorem 1.3 by passing to double-null coordinates on $\mathrm{dS}^2$ and
+constructing a maximal admissible envelope. Section 6 carries out the origin-symmetrization, the
+$\mathrm{GL}(2,\mathbb{R})$ trace-fiber Haar disintegration, the pairwise spectral-radius trace
+estimates, and the exact integration on the unit disk to prove Theorem 1.1. Section 7 presents the
+declaration map to the Lean 4 formalization, discusses sharpness, the failure of naive pointwise
+condition-number comparison, the relation of Theorem 1.4 to hyperbolic constant-width curves
+\cite{Fillmore1970,Araujo1997}, and open problems (including $n \geq 3$ and Questions 1, 2, 4 of \cite{AlvarezPaiva2014}).
+
+
+
+\section{Planar Blaschke--Santal\'o and Ermakov--Pinney Inequalities}
+
+
+\subsection{Pr\'ekopa--Leindler and the symmetric planar Blaschke--Santal\'o inequality}
+
+We work from first principles in $\mathbb{R}$ and $\mathbb{R}^2$. For nonempty compact sets
+$A, B \subset \mathbb{R}$, the one-dimensional Brunn--Minkowski inequality
+$\mathrm{vol}(A + B) \geq \mathrm{vol}(A) + \mathrm{vol}(B)$ follows by translating
+$\sup A$ and $\inf B$ to $0$, so that $A \subseteq (-\infty,0]$, $B \subseteq [0,\infty)$,
+$A \cup B \subseteq A + B$, and $A \cap B = \{0\}$ has measure zero (\leandecl{brunn\_\allowbreak minkowski\_\allowbreak compact\_\allowbreak 1d}).
+Inner regularity of Lebesgue measure extends this to measurable sets at the midpoint:
+$\mathrm{vol}\bigl(\tfrac{1}{2}(A + B)\bigr) \geq \tfrac{1}{2}(\mathrm{vol}(A) + \mathrm{vol}(B))$
+(\leandecl{volume\_\allowbreak midpoint\_\allowbreak ge}).
+
+
+\begin{lemma}[Midpoint Pr\'ekopa--Leindler in dimensions $1$ and $2$; \leandecl{prekopa\_\allowbreak leindler\_\allowbreak 1d}, \leandecl{prekopa\_\allowbreak leindler\_\allowbreak 2d}] % Lemma 2.1
+Let $f, g, h : \mathbb{R}^d \to [0,\infty)$ ($d \in \{1,2\}$) be
+integrable (with $f, g$ bounded in our application) and satisfy
+$h\bigl(\tfrac{1}{2}(x + y)\bigr) \geq \sqrt{f(x)g(y)}$ for all $x, y \in \mathbb{R}^d$. Then
+\[
+\int_{\mathbb{R}^d} h \geq \sqrt{\left(\int_{\mathbb{R}^d} f\right)\left(\int_{\mathbb{R}^d} g\right)}.
+\]
+\end{lemma}
+
+
+\begin{proof}
+For $d = 1$, normalize $\sup f = \sup g = 1$ (after eliminating trivial zero cases). For
+every $t \in (0,1)$, the superlevel inclusion
+$\tfrac{1}{2}(\{f \geq t\} + \{g \geq t\}) \subseteq \{h \geq t\}$ and midpoint Brunn--Minkowski give
+$\mathrm{vol}(\{h \geq t\}) \geq \tfrac{1}{2}\mathrm{vol}(\{f \geq t\}) + \tfrac{1}{2}\mathrm{vol}(\{g \geq t\})$.
+Integrating over $t \in (0,1)$ via the layer-cake formula yields
+$\int h \geq \tfrac{1}{2}(\int f + \int g) \geq \sqrt{(\int f)(\int g)}$ by AM--GM. For $d = 2$,
+fix $x_1, y_1 \in \mathbb{R}$ and apply the $d = 1$ inequality to the vertical fibers
+$f(x_1,\cdot), g(y_1,\cdot), h(\tfrac{1}{2}(x_1+y_1),\cdot)$ to obtain
+$H(\tfrac{1}{2}(x_1+y_1)) \geq \sqrt{F(x_1)G(y_1)}$ for the fiber integrals $F, G, H$; applying
+the $d = 1$ inequality once more to $F, G, H$ and Tonelli's theorem gives the result.
+\end{proof}
+
+For a compact origin-symmetric convex body $K \subset \mathbb{R}^2$ with $0 \in \mathrm{int}(K)$,
+define its polar body
+\[
+K^{\circ} = \bigl\{y \in \mathbb{R}^2 : x_1 y_1 + x_2 y_2 \leq 1 \text{ for all } x \in K\bigr\}.
+\]
+
+
+\begin{proposition}[Planar symmetric Blaschke--Santal\'o inequality \cite{Blaschke1917,Santalo1949,Ball1986,MeyerPajor1990}; \leandecl{unconditional\_\allowbreak mahler\_\allowbreak 2d}, \leandecl{blaschke\_\allowbreak santalo\_\allowbreak 2d}] % Proposition 2.2
+For every compact origin-symmetric convex body
+$K \subset \mathbb{R}^2$ with $0 \in \mathrm{int}(K)$,
+\[
+\mathrm{vol}(K)\,\mathrm{vol}(K^{\circ}) \leq \pi^2.
+\]
+\end{proposition}
+
+
+\begin{proof}
+First suppose $K$ is unconditional (invariant under both coordinate reflections
+$(x_1, x_2) \mapsto (\pm x_1, \pm x_2)$). Then $K^{\circ}$ is also unconditional, so
+$\mathrm{vol}(K) = 4\,\mathrm{vol}(K_{+})$ and
+$\mathrm{vol}(K^{\circ}) = 4\,\mathrm{vol}(K^{\circ}_{+})$ where
+$K_{+} = K \cap (0,\infty)^2$ and $K^{\circ}_{+} = K^{\circ} \cap (0,\infty)^2$. Define the
+exponential diffeomorphism $\Phi(u_1, u_2) = (e^{u_1}, e^{u_2})$ of Jacobian $e^{u_1 + u_2}$, and
+set
+\begin{gather*}
+f(u) = e^{u_1 + u_2}\mathbf{1}_{\Phi(u) \in K}, \qquad
+g(v) = e^{v_1 + v_2}\mathbf{1}_{\Phi(v) \in K^{\circ}},\\
+h(w) = e^{w_1 + w_2}\mathbf{1}_{e^{2w_1} + e^{2w_2} \leq 1}.
+\end{gather*}
+Whenever $\Phi(u) \in K$ and $\Phi(v) \in K^{\circ}$, setting $w = \tfrac{1}{2}(u + v)$ gives
+$e^{2w_1} + e^{2w_2} = e^{u_1}e^{v_1} + e^{u_2}e^{v_2} = \langle \Phi(u), \Phi(v)\rangle \leq 1$,
+so $h(w) = e^{w_1+w_2} = \sqrt{f(u)g(v)}$ (and the inequality holds trivially when
+$f(u)g(v) = 0$). By Jacobian change of variables, $\int_{\mathbb{R}^2} f = \mathrm{vol}(K_{+})$,
+$\int_{\mathbb{R}^2} g = \mathrm{vol}(K^{\circ}_{+})$, and
+\[
+\int_{\mathbb{R}^2} h(w)\,dw
+  = \mathrm{vol}\bigl(\{(s,t) \in (0,\infty)^2 : s^2 + t^2 \leq 1\}\bigr) = \frac{\pi}{4}.
+\]
+Lemma 2.1 yields $\sqrt{\mathrm{vol}(K_{+})\,\mathrm{vol}(K^{\circ}_{+})} \leq \pi/4$, and hence
+$\mathrm{vol}(K)\,\mathrm{vol}(K^{\circ}) = 16\,\mathrm{vol}(K_{+})\,\mathrm{vol}(K^{\circ}_{+}) \leq \pi^2$
+(\leandecl{unconditional\_\allowbreak mahler\_\allowbreak 2d}).
+
+For a general origin-symmetric compact convex body $K \subset \mathbb{R}^2$ with
+$0 \in \mathrm{int}(K)$, consider its Steiner symmetrization
+$\mathrm{St}_x(K) = \{(x,y) \in \mathbb{R}^2 : K_y \neq \emptyset \text{ and } 2|x| \leq \mathrm{vol}(K_y)\}$,
+where $K_y = \{x \in \mathbb{R} : (x,y) \in K\}$ (\leandecl{steinerX}). By Tonelli's theorem,
+$\mathrm{vol}(\mathrm{St}_x(K)) = \mathrm{vol}(K)$; moreover $\mathrm{St}_x(K)$ is a compact
+convex body with $0 \in \mathrm{int}(\mathrm{St}_x(K))$ invariant under both $(x,y) \mapsto (-x,-y)$
+(since $K_{-y} = -K_y$) and $(x,y) \mapsto (-x,y)$, hence also under $(x,y) \mapsto (x,-y)$ --- thus
+in dimension $2$, a single Steiner symmetrization of an origin-symmetric body is already
+unconditional. Following Meyer and Pajor \cite{MeyerPajor1990}, fix any $v \in \mathbb{R}$ and take
+$u_1, u_2 \in (K^{\circ})_v$, so $(u_1, v) \in K^{\circ}$ and $(-u_2, -v) \in -K^{\circ} = K^{\circ}$.
+For every $(x, y) \in \mathrm{St}_x(K)$, the compact interval $K_y = [a, b]$ has length
+$b - a \geq 2|x|$, so $2x \in [-(b-a), b-a] = K_y - K_y$; writing $2x = x_1 - x_2$ with
+$x_1, x_2 \in K_y$ (so $(-x_2, -y) \in K$) gives
+\[
+\tfrac{1}{2}(u_1 - u_2)\,x + v y
+  = \tfrac{1}{2}(u_1 x_1 + v y) + \tfrac{1}{2}\bigl((-u_2)(-x_2) + (-v)(-y)\bigr) \leq 1.
+\]
+Hence $\tfrac{1}{2}\bigl((K^{\circ})_v + (-(K^{\circ})_v)\bigr) \subseteq ((\mathrm{St}_x(K))^{\circ})_v$.
+Midpoint Brunn--Minkowski on each horizontal slice together with Tonelli's theorem gives
+$\mathrm{vol}(K^{\circ}) \leq \mathrm{vol}\bigl((\mathrm{St}_x(K))^{\circ}\bigr)$, so applying
+the unconditional inequality to $\mathrm{St}_x(K)$ yields
+$\mathrm{vol}(K)\,\mathrm{vol}(K^{\circ}) \leq \pi^2$.
+\end{proof}
+
+
+\subsection{The sharp Ermakov--Pinney integral inequality}
+
+
+\begin{proposition}[Ermakov--Pinney integral inequality; \leandecl{ermakov\_\allowbreak pinney\_\allowbreak integral\_\allowbreak le\_\allowbreak pi}] % Proposition 2.3
+Let $\psi, \psi', \psi'' : \mathbb{R} \to \mathbb{R}$ satisfy $\psi(u) > 0$,
+$\psi(u + \pi) = \psi(u)$, $\psi''$ continuous, $\frac{d}{du}\psi = \psi'$,
+$\frac{d}{du}\psi' = \psi''$, and $\psi(u) + \psi''(u) > 0$ for all $u \in \mathbb{R}$. Then
+\[
+\int_0^{\pi} \sqrt{1 + \frac{\psi''(u)}{\psi(u)}}\,du \leq \pi.
+\]
+\end{proposition}
+
+
+\begin{proof}
+Set $h(u) = \psi(u)$ (extending to a $\pi$-periodic --- hence $\pi$-symmetric,
+$h(u+\pi) = h(u)$ --- $C^2$ support function on $\mathbb{R}/2\pi\mathbb{Z}$ with strictly positive
+radius of curvature $\kappa(u) = h(u) + h''(u) > 0$). Let
+\[
+K = \bigl\{x \in \mathbb{R}^2 : x_1 \cos u + x_2 \sin u \leq h(u) \text{ for all } u \in \mathbb{R}\bigr\}.
+\]
+Then $K$ is a compact origin-symmetric convex body with $0 \in \mathrm{int}(K)$ (as
+$0 < \min h \leq h(u) \leq \max h$). Its boundary curve
+$\gamma(u) = \bigl(h(u)\cos u - h'(u)\sin u,\; h(u)\sin u + h'(u)\cos u\bigr)$ satisfies
+$\gamma(u) \in K$ (by integrating the second-order Taylor identity
+$\frac{d}{dt}\bigl(h(t)\sin(t-u) - h'(t)\cos(t-u)\bigr) = (h(t)+h''(t))\sin(t-u) \geq 0$ for
+$t - u \in [0,\pi]$) and $\gamma'(u) = (h(u) + h''(u))(-\sin u, \cos u)$, with
+$\det(\gamma(u), \gamma'(u)) = h(u)(h(u) + h''(u)) > 0$. By polar integration over
+$(r, u) \in (0,1) \times (0, 2\pi)$ under $(r,u) \mapsto r\gamma(u)$,
+\[
+\mathrm{vol}(K) = \frac{1}{2}\int_0^{2\pi} h(u)\bigl(h(u) + h''(u)\bigr)\,du
+  = \int_0^{\pi} \psi(u)\bigl(\psi(u) + \psi''(u)\bigr)\,du.
+\]
+On the other hand, $K^{\circ}$ is the closed radial body
+$\{r(\cos u, \sin u) : 0 \leq r \leq h(u)^{-1}\}$, whose polar area is
+\[
+\mathrm{vol}(K^{\circ}) = \frac{1}{2}\int_0^{2\pi} \frac{du}{h(u)^2}
+  = \int_0^{\pi} \frac{du}{\psi(u)^2}.
+\]
+Applying Cauchy--Schwarz and Proposition 2.2 gives
+\begin{align*}
+\left(\int_0^{\pi} \sqrt{1 + \frac{\psi''(u)}{\psi(u)}}\,du\right)^2
+  &= \left(\int_0^{\pi} \frac{1}{\psi(u)}\sqrt{\psi(u)(\psi(u)+\psi''(u))}\,du\right)^2 \\
+  &\leq \mathrm{vol}(K^{\circ})\,\mathrm{vol}(K) \leq \pi^2,
+\end{align*}
+and taking square roots proves the proposition.
+\end{proof}
+
+
+
+\section{Schmidt's Planar Hyperbolic Isodiametric Inequality}
+
+Work in the upper half-plane $\mathbb{H}^2 = \{(x,y) \in \mathbb{R}^2 : y > 0\}$ with hyperbolic
+area $\mu_{\mathbb{H}}(E) = \int_E y^{-2}\,dx\,dy$ and normalized squared-chordal distance
+\[
+\delta(p, q) = \frac{(x_1 - x_2)^2 + (y_1 - y_2)^2}{y_1 y_2}
+  = 4\sinh^2\!\left(\frac{d_{\mathbb{H}}(p,q)}{2}\right)
+\]
+for $p = (x_1, y_1)$ and $q = (x_2, y_2)$ in $\mathbb{H}^2$. In particular, $\delta((x,y), (0,1)) = (x^2 + (y-1)^2)/y = 2(\cosh d_{\mathbb{H}}((x,y), i) - 1)$,
+so the closed hyperbolic disk around $i = (0,1)$ of hyperbolic radius $\mathrm{arsinh}\,S$
+(where $\cosh r = \sqrt{1 + S^2}$ and diameter $2r$ corresponds to $4\sinh^2 r = 4 S^2$) is
+\[
+\mathcal{D}_S = \bigl\{z \in \mathbb{H}^2 : \delta(z, i) \leq 2\bigl(\sqrt{1 + S^2} - 1\bigr)\bigr\}.
+\]
+Passing to the Poincar\'e unit disk via the Cayley map and integrating in polar coordinates yields
+$\mu_{\mathbb{H}}(\mathcal{D}_S) = 2\pi(\sqrt{1 + S^2} - 1)$ (\leandecl{radial\_\allowbreak poincare\_\allowbreak lintegral},
+\leandecl{hypArea\_\allowbreak disk}).
+
+
+\begin{lemma}[Horocyclic Steiner symmetrization; \leandecl{horoSteiner\_\allowbreak props}] % Lemma 3.1
+For a measurable set
+$E \subseteq \mathbb{H}^2$, define its horizontal horocyclic Steiner symmetrization
+\[
+\mathrm{St}_{\mathbb{H}}(E)
+  = \bigl\{(x,y) \in \mathbb{H}^2 : 2|x| \leq \mathrm{vol}(E_y)\bigr\},
+\qquad E_y = \{x \in \mathbb{R} : (x,y) \in E\}.
+\]
+Then:
+\begin{enumerate}
+\item $\mu_{\mathbb{H}}(\mathrm{St}_{\mathbb{H}}(E)) = \mu_{\mathbb{H}}(E)$.
+\item If $\delta(p,q) \leq D$ for all $p, q \in E$, then $\delta(p', q') \leq D$ for all
+  $p', q' \in \mathrm{St}_{\mathbb{H}}(E)$.
+\item If $E \subseteq \mathcal{D}_R$, then $\mathrm{St}_{\mathbb{H}}(E) \subseteq \mathcal{D}_R$.
+\end{enumerate}
+\end{lemma}
+
+
+\begin{proof}
+Property (1) is immediate from Tonelli's theorem since each horizontal slice $y = \text{const}$
+has weight $y^{-2}$ independent of $x$ and
+$\mathrm{vol}(\{x : 2|x| \leq L\}) = L$ when $L > 0$. For (2), if $(x_1, y_1), (x_2, y_2) \in \mathrm{St}_{\mathbb{H}}(E)$
+have $|x_1| + |x_2| > 0$, then for any $\varepsilon > 0$ with $2|x_1| + 2|x_2| - 2\varepsilon > 0$,
+we have $\mathrm{vol}(E_{y_1}) \geq 2|x_1|$ and $\mathrm{vol}(E_{y_2}) \geq 2|x_2|$. Because
+$\sup_{u \in E_{y_1}, v \in E_{y_2}} |u - v| \geq \tfrac{1}{2}(\mathrm{vol}(E_{y_1}) + \mathrm{vol}(E_{y_2}))$
+(indeed, if $E_{y_1}, E_{y_2} \subseteq [a, b]$ then both have measure at most $b - a$, while
+$\max(\sup E_{y_1} - \inf E_{y_2}, \sup E_{y_2} - \inf E_{y_1}) \geq \tfrac{1}{2}((\sup E_{y_1} - \inf E_{y_1}) + (\sup E_{y_2} - \inf E_{y_2}))$),
+there exist $u \in E_{y_1}$ and $v \in E_{y_2}$ with $|u - v| \geq |x_1| + |x_2| - \varepsilon \geq |x_1 - x_2| - \varepsilon$.
+Letting $\varepsilon \downarrow 0$ yields
+$(x_1 - x_2)^2 + (y_1 - y_2)^2 \leq D y_1 y_2$. Property (3) follows because each horizontal slice
+$(\mathcal{D}_R)_y$ is already a centered interval $[-a(y), a(y)]$.
+\end{proof}
+
+We also conjugate $\mathrm{St}_{\mathbb{H}}$ by the order-$4$ elliptic M\"obius isometry
+$\mathcal{J}(x,y) = \bigl(\frac{x^2 + y^2 - 1}{(x+1)^2 + y^2},\; \frac{2y}{(x+1)^2 + y^2}\bigr)$,
+which fixes $i = (0,1)$, rotates $T_i\mathbb{H}^2$ by $\pi/2$, preserves both $\delta$ and
+$\mu_{\mathbb{H}}$, and maps $\mathcal{D}_R$ onto itself. Setting
+$\mathrm{St}_{\mathbb{H}}^{\perp} = \mathcal{J}^{-1} \circ \mathrm{St}_{\mathbb{H}} \circ \mathcal{J}$,
+the two reflections fixed by $\mathrm{St}_{\mathbb{H}}$ and $\mathrm{St}_{\mathbb{H}}^{\perp}$ are
+$\sigma_1(x,y) = (-x,y)$ and $\sigma_2(x,y) = (x,y)/(x^2 + y^2)$, whose composite
+$\sigma_1 \circ \sigma_2(x,y) = (-x,y)/(x^2 + y^2)$ is the geodesic point inversion in $i = (0,1)$.
+
+
+\begin{proof}[Proof of Theorem 1.2 (\leandecl{hyperbolic\_\allowbreak isodiametric\_\allowbreak 2d})]
+If $E = \emptyset$ or $S = 0$, the bound is
+trivial (for $S = 0$, $E$ has at most one point). Assume $S > 0$ and pick $p_0 = (x_0, y_0) \in E$.
+Applying the hyperbolic isometry $(x,y) \mapsto ((x - x_0)/y_0, y/y_0)$ moves $p_0$ to $i = (0,1)$
+without changing $\mu_{\mathbb{H}}(E)$ or the diameter bound $\delta \leq 4S^2$, so
+$E \subseteq \mathcal{D}_{2S}$ (a fixed compact subset of $\mathbb{H}^2$). Note that every compact
+subset $K \subseteq \mathcal{D}_{2S}$ with $\delta \leq 4S^2$ has closed horocyclic symmetrization
+$\mathrm{St}_{\mathbb{H}}^{\mathrm{cl}}(K) = \{(x,y) \in \mathcal{D}_{2S} : 2|x| \leq \mathrm{vol}(K_y)\}$
+(defining it with nonempty slice condition when $x = 0$), which stays compact in $\mathcal{D}_{2S}$
+by Fatou's lemma for upper semicontinuity of $y \mapsto \mathrm{vol}(K_y)$, satisfies
+$\delta \leq 4S^2$, and has $\mu_{\mathbb{H}}(\mathrm{St}_{\mathbb{H}}^{\mathrm{cl}}(K)) \geq \mu_{\mathbb{H}}(K)$.
+
+By inner regularity of Lebesgue measure, it suffices to bound $\mu_{\mathbb{H}}(E_0)$ for an
+arbitrary nonempty compact subset $E_0 \subseteq E$ (which, after shifting a point of $E_0$ to
+$i$, lies inside the fixed compact disk $\mathcal{D}_{2S}$). Consider the nonempty family
+$\mathcal{F}$ of nonempty compact subsets $K \subseteq \mathcal{D}_{2S}$ satisfying
+$\delta(p,q) \leq 4 S^2$ on $K \times K$ and $\mu_{\mathbb{H}}(K) \geq \mu_{\mathbb{H}}(E_0)$,
+and minimize the strictly radially increasing moment functional
+\[
+J(K) = \int_K \delta(z, i)\,\frac{dx\,dy}{y^2}
+\]
+over $\mathcal{F}$. By Blaschke's selection theorem in Hausdorff distance (\leandecl{blaschke\_\allowbreak subseq\_\allowbreak 2d}),
+upper semicontinuity of $\mu_{\mathbb{H}}$, and stability of the diameter bound under Hausdorff
+limits, a minimizer $K_* \in \mathcal{F}$ exists. Because $\delta((x,y), i) = y^{-1} x^2 + y^{-1}(y-1)^2$
+is strictly increasing in $|x|$ on every horizontal line $y = \text{const}$, horizontal horocyclic
+symmetrization satisfies $J(\mathrm{St}_{\mathbb{H}}^{\mathrm{cl}}(K_*)) \leq J(K_*)$, with strict
+inequality unless $K_*$ coincides up to a null set with a $\sigma_1$-invariant set; since
+$\mathcal{J}$ preserves both $\mu_{\mathbb{H}}$ and $\delta(\cdot, i)$, the same holds for
+$\mathrm{St}_{\mathbb{H}}^{\perp,\mathrm{cl}}(K_*)$ and $\sigma_2$. Hence almost every
+$z \in K_*$ has its geodesic reflection $z^* = (\sigma_1 \circ \sigma_2)(z) = (-x, y)/(x^2 + y^2)$
+also belonging to $K_*$, giving $\delta(z, z^*) \leq 4 S^2$. Using the algebraic identity
+\[
+\delta(z, z^*) = \delta(z, i)\bigl(4 + \delta(z, i)\bigr) = \bigl(\delta(z, i) + 2\bigr)^2 - 4,
+\]
+the inequality $\delta(z, z^*) \leq 4 S^2$ is equivalent to
+$\delta(z, i) \leq 2(\sqrt{1 + S^2} - 1)$, i.e. $z \in \mathcal{D}_S$. Therefore
+$\mu_{\mathbb{H}}(E_0) \leq \mu_{\mathbb{H}}(K_*) \leq \mu_{\mathbb{H}}(\mathcal{D}_S)
+= 2\pi(\sqrt{1 + S^2} - 1)$, and taking the supremum over compact $E_0 \subseteq E$ proves
+Theorem 1.2.
+\end{proof}
+
+
+
+\section{Periodic Riccati Monodromy and the Circle-Cotangent Inequality}
+
+
+\subsection{Existence of a zero-mean periodic Riccati solution}
+
+The analytical heart of Theorem 1.4 is the following periodic Riccati existence theorem for smooth
+positive-mean profiles.
+
+
+\begin{proposition}[Zero-mean periodic Riccati solution; \leandecl{periodic\_\allowbreak riccati\_\allowbreak exists}] % Proposition 4.1
+Let $c : \mathbb{R} \to \mathbb{R}$ be $\pi$-periodic and $C^1$ with
+$S_1 = \int_0^{\pi} c(u)\,du > 0$. Suppose that for every $\ell > 0$ and every $\pi$-periodic
+differentiable function $q : \mathbb{R} \to \mathbb{R}$ satisfying
+\begin{equation}
+\int_0^{\pi} q(u)\,du = 0
+\qquad\text{and}\qquad
+q'(u) = 1 + q(u)^2 - \frac{(c(u) - q(u))^2}{\ell^2},
+\tag{4.1}
+\end{equation}
+one has the strict inequality $q(u) < c(u)$ for all $u \in \mathbb{R}$. Then there exist
+$\ell_* > 0$ and a $\pi$-periodic differentiable solution $q$ of (4.1) with $\ell = \ell_*$ (and
+hence $q(u) < c(u)$ everywhere).
+\end{proposition}
+
+
+\begin{proof}
+Linearize the Riccati equation (4.1) in $\mathrm{SL}(2,\mathbb{R})$ by introducing, for
+each parameter $\ell > 0$, the trace-free $\pi$-periodic $2 \times 2$ matrix family
+\[
+A_{\ell}(u) = \begin{pmatrix}
+  -\ell^{-2} c(u) & 1 - \ell^{-2} \\
+  \ell^{-2} c(u)^2 - 1 & \ell^{-2} c(u)
+\end{pmatrix},
+\qquad \mathrm{tr}\,A_{\ell}(u) = 0,
+\]
+and the fundamental matrix solution $X_{\ell} : \mathbb{R} \to \mathrm{SL}(2,\mathbb{R})$ of
+$X_{\ell}'(u) = A_{\ell}(u) X_{\ell}(u)$, $X_{\ell}(0) = I_2$ (constructed via Picard iteration on
+$2 \times 2$ matrices, with $\det X_{\ell}(u) \equiv 1$ by Liouville's formula and Floquet identity
+$X_{\ell}(u+\pi) = X_{\ell}(u) X_{\ell}(\pi)$ by $\pi$-periodicity of $A_{\ell}$; \leandecl{linear\_\allowbreak ode\_\allowbreak 2x2},
+\leandecl{ode2\_\allowbreak unique}, \leandecl{ode2\_\allowbreak floquet}). If $(y, p)^{\mathsf{T}} = X_{\ell}(u) v$ has $y(u) > 0$ everywhere,
+then $q(u) = -p(u)/y(u)$ satisfies
+\[
+y'(u) = -\ell^{-2} c(u)\,y(u) + (1 - \ell^{-2}) p(u)
+  = -\bigl((1 - \ell^{-2}) q(u) + \ell^{-2} c(u)\bigr) y(u)
+\]
+and a direct computation gives (4.1) (when $\ell \neq 1$, setting $q = -(y' + \ell^{-2} c y)/((1-\ell^{-2})y) = -p/y$).
+Moreover, if $X_{\ell}(\pi) v = e^{-S_1/\ell^2} v$, then $y(u+\pi) = e^{-S_1/\ell^2} y(u)$ and
+$p(u+\pi) = e^{-S_1/\ell^2} p(u)$, so $q = -p/y$ is $\pi$-periodic, while integrating
+$y'/y = -(1 - \ell^{-2}) q - \ell^{-2} c$ over $[0,\pi]$ gives
+\[
+-\frac{S_1}{\ell^2} = \log\frac{y(\pi)}{y(0)}
+  = -(1 - \ell^{-2})\int_0^{\pi} q(u)\,du - \frac{S_1}{\ell^2},
+\]
+forcing $\int_0^{\pi} q(u)\,du = 0$ provided $\ell \neq 1$.
+
+This motivates the continuous monodromy discriminant
+\[
+\Delta(\ell) = \mathrm{tr}\,X_{\ell}(\pi) - 2\cosh\!\left(\frac{S_1}{\ell^2}\right),
+\qquad \ell \in (0,\infty).
+\]
+We verify three properties of $\Delta$:
+
+\begin{enumerate}
+\item \emph{At $\ell = 1$, $\Delta(1) = 0$}: The matrix $A_1(u)$ is lower-triangular with diagonal
+  $(-c(u), c(u))$, so
+\end{enumerate}
+\[
+X_1(u) = \begin{pmatrix} E(u)^{-1} & 0 \\ E(u) J(u) & E(u) \end{pmatrix},
+   \qquad E(u) = \exp\!\left(\int_0^u c(t)\,dt\right),
+\]
+where $J(u) = \int_0^u E(t)^{-2}(c(t)^2 - 1)\,dt$. Thus $E(\pi) = e^{S_1}$ and
+$\mathrm{tr}\,X_1(\pi) = e^{-S_1} + e^{S_1} = 2\cosh S_1$, giving $\Delta(1) = 0$. Furthermore,
+$X_1(\pi)$ has distinct positive eigenvalues $\mu_{-}(1) = e^{-S_1} < 1 < e^{S_1} = \mu_{+}(1)$,
+and the $\mu_{-}(1)$-eigenvector
+$v_1 = \bigl(1,\; -e^{S_1} J(\pi)/(e^{S_1} - e^{-S_1})\bigr)^{\mathsf{T}}$ has strictly positive
+first component $(X_1(u) v_1)_1 = E(u)^{-1} > 0$ for all $u \in [0,\pi]$.
+
+\begin{enumerate}
+\item \emph{As $\ell \to +\infty$, $\Delta(\ell) < 0$ (\leandecl{riccati\_\allowbreak delta\_\allowbreak neg\_\allowbreak hi})}: As $\ell \to \infty$,
+  $A_{\ell}(u) \to \bigl(\begin{smallmatrix} 0 & 1 \\ -1 & 0 \end{smallmatrix}\bigr)$ uniformly on
+  $[0,\pi]$, so by Duhamel's formula and Gr\"onwall's inequality (\leandecl{ode2\_\allowbreak duhamel}, \leandecl{gronwall\_\allowbreak 1d}),
+  $X_{\ell}(\pi) \to -I_2$ and $\mathrm{tr}\,X_{\ell}(\pi) \to -2$. Thus there exists
+  $\ell_{\mathrm{hi}} > 1$ with $\mathrm{tr}\,X_{\ell_{\mathrm{hi}}}(\pi) < 0 < 2 \leq 2\cosh(S_1/\ell_{\mathrm{hi}}^2)$,
+  so $\Delta(\ell_{\mathrm{hi}}) < 0$.
+
+\item \emph{As $\ell \to 0^{+}$, $\Delta(\ell) < 0$ (\leandecl{riccati\_\allowbreak delta\_\allowbreak neg\_\allowbreak lo})}: Apply the $\pi$-periodic
+  lower-triangular gauge transformation
+\end{enumerate}
+\[
+G_{\ell}(u) = \begin{pmatrix} 1 & 0 \\ c(u)/\ell & \ell^{-1} \end{pmatrix},
+   \qquad Y_{\ell}(u) = G_{\ell}(u)^{-1} X_{\ell}(u) G_{\ell}(0).
+\]
+Because $c$ is $\pi$-periodic, $G_{\ell}(\pi) = G_{\ell}(0)$, so
+$\mathrm{tr}\,X_{\ell}(\pi) = \mathrm{tr}\,Y_{\ell}(\pi)$. Differentiating yields
+$Y_{\ell}'(u) = B_{\ell}(u) Y_{\ell}(u)$ with
+\[
+B_{\ell}(u) = \frac{1}{\ell}\begin{pmatrix} -c(u) & 1 \\ -c(u)^2 - 1 & c(u) \end{pmatrix}
+     + \begin{pmatrix} c(u) & -1 \\ -c'(u) - c(u)^2 & -c(u) \end{pmatrix}
+     + O(\ell)
+     = O(\ell^{-1}),
+\]
+so $\|Y_{\ell}(\pi)\| \leq \exp(C_0/\ell)$ and $|\mathrm{tr}\,X_{\ell}(\pi)| \leq 2 e^{C_0/\ell}$
+for a constant $C_0$ depending only on $\|c\|_{\infty}$ and $\|c'\|_{\infty}$. Since $S_1 > 0$,
+$2\cosh(S_1/\ell^2) > e^{S_1/\ell^2}$ dominates $2 e^{C_0/\ell}$ as $\ell \to 0^{+}$, yielding
+$\ell_{\mathrm{lo}} \in (0, 1)$ with $\Delta(\ell_{\mathrm{lo}}) < 0$.
+
+To choose the right side of $\ell = 1$, we examine the one-sided derivative of $\Delta$ at
+$\ell = 1$ via Duhamel's formula on the explicit lower-triangular fundamental matrix $X_1(u)$.
+Expanding $A_{\ell}(u) - A_1(u) = (\ell^{-2} - 1) K(u)$ shows that $\Delta$ is differentiable at
+$\ell = 1$ with
+\[
+\Delta'(1) = 4\sinh(S_1)\int_0^{\pi} q_1(u)\,du,
+\]
+where $q_1$ is the unique $\pi$-periodic solution of the linear first-order equation
+$q_1'(u) + 2 c(u) q_1(u) = 1 - c(u)^2$ --- equivalently, the $\ell = 1$ instance
+$q_1' = 1 + q_1^2 - (c - q_1)^2$ of (4.1) --- which is uniquely determined because
+$S_1 = \int_0^{\pi} c > 0$ implies $e^{2 S_1} \neq 1$. This splits into three clean cases:
+
+\begin{itemize}
+\item If $\Delta'(1) = 0$, then $\int_0^{\pi} q_1(u)\,du = 0$ (since $\sinh S_1 > 0$), so
+  $\ell_* = 1$ and $q = q_1$ already satisfy (4.1) directly.
+\item If $\Delta'(1) > 0$, then $\Delta(\ell) > 0$ for $\ell > 1$ sufficiently close to $1$; since
+  $\Delta(\ell_{\mathrm{hi}}) < 0$, setting
+  $b = \inf\{\ell > 1 : \Delta(\ell) < 0\} \in (1, \ell_{\mathrm{hi}}]$ and $a = 1$ gives
+  $\ell_* = b > 1$ with $\Delta(\ell_*) = 0$ and $\Delta(\ell) \geq 0$ on $[a, b]$.
+\item If $\Delta'(1) < 0$, then $\Delta(\ell) > 0$ for $\ell < 1$ sufficiently close to $1$; since
+  $\Delta(\ell_{\mathrm{lo}}) < 0$, setting
+  $a = \sup\{\ell \in (0, 1) : \Delta(\ell) < 0\} \in [\ell_{\mathrm{lo}}, 1)$ and $b = 1$
+  gives $\ell_* = a \in (0, 1)$ with $\Delta(\ell_*) = 0$ and $\Delta(\ell) \geq 0$ on $[a, b]$.
+
+\end{itemize}
+When $\ell_* \in \{a, b\} \setminus \{1\}$, every $\ell \in [a, b]$ satisfies
+$\mathrm{tr}\,X_{\ell}(\pi) \geq 2\cosh(S_1/\ell^2) > 2$, so $X_{\ell}(\pi)$ has distinct real
+eigenvalues $0 < \mu_{-}(\ell) < 1 < \mu_{+}(\ell)$ depending continuously on $\ell \in [a, b]$,
+with continuous rank-$1$ spectral projection proportional to $X_{\ell}(\pi) - \mu_{+}(\ell) I_2$.
+Consider the subset
+\[
+U_0 = \bigl\{\ell \in [a, b] : \exists v,\; X_{\ell}(\pi) v = \mu_{-}(\ell) v \text{ and }
+  (X_{\ell}(u) v)_1 > 0 \;\forall u \in [0,\pi]\bigr\}.
+\]
+We showed $1 \in U_0$, and $U_0$ is clearly relatively open in $[a, b]$ by joint continuity of
+$X_{\ell}(u)$ and $\mu_{+}(\ell)$ together with compactness of $[0,\pi]$. We claim $U_0$ is also
+closed in $[a, b]$. Let $\ell_n \in U_0$ converge to $\ell_0 \in [a, b]$, and normalize the
+corresponding $\mu_{-}(\ell_n)$-eigenvectors $v_n$ to $\|v_n\| = 1$; passing to a subsequence,
+$v_n \to v_0$ with $\|v_0\| = 1$, $X_{\ell_0}(\pi) v_0 = \mu_{-}(\ell_0) v_0$, and
+$y_0(u) = (X_{\ell_0}(u) v_0)_1 \geq 0$ for all $u \in [0,\pi]$, hence for all $u \in \mathbb{R}$
+by Floquet periodicity $y_0(u+\pi) = \mu_{-}(\ell_0) y_0(u)$. If $y_0(u_0) = 0$ at some $u_0$, then
+$u_0$ is a global minimum of $y_0$, so $0 = y_0'(u_0) = (1 - \ell_0^{-2}) p_0(u_0)$. If
+$\ell_0 \neq 1$, this forces $p_0(u_0) = 0$, contradicting $v_0 \neq 0$ by ODE uniqueness; if
+$\ell_0 = 1$, the explicit lower-triangular form of $X_1$ forces $(v_0)_1 = 0$, giving the
+eigenvalue $e^{S_1} = \mu_{+}(1) \neq \mu_{-}(1)$, again a contradiction. (Notice that $1 - \ell_0^{-2} \neq 0$ both for $0 < \ell_0 < 1$ and for $\ell_0 > 1$.) Therefore $y_0(u) > 0$ everywhere, proving $\ell_0 \in U_0$.
+
+By connectedness of $[a, b]$, we obtain $\ell_* \in U_0$. Let $v_*$ be the corresponding
+$\mu_{-}(\ell_*)$-eigenvector and $(y_*, p_*)^{\mathsf{T}} = X_{\ell_*}(u) v_*$. Since
+$\Delta(\ell_*) = 0$ and $\det X_{\ell_*}(\pi) = 1$, we have $\mu_{-}(\ell_*) = e^{-S_1/\ell_*^2}$,
+$y_*(u) > 0$ for all $u \in \mathbb{R}$, and $q(u) = -p_*(u)/y_*(u)$ is $\pi$-periodic and solves
+(4.1) with $\ell = \ell_*$ and $\int_0^{\pi} q(u)\,du = 0$ (and $q < c$ everywhere by hypothesis).
+\end{proof}
+
+
+\subsection{Smooth circle-cotangent inequality}
+
+
+\begin{lemma}[Smooth case; \leandecl{circle\_\allowbreak cotangent\_\allowbreak smooth}] % Lemma 4.2
+Let $H > 0$, and
+let $c : \mathbb{R} \to \mathbb{R}$ be $\pi$-periodic and $C^1$ with
+$c'(u) < 1 + c(u)^2$ for all $u \in \mathbb{R}$. Assume that for all $u, v \in \mathbb{R}$ with
+$\sin(v - u) \neq 0$ and $q = \cot(v - u)$,
+$(c(u) - q)(c(v) + q) \leq H^2(1 + q^2)$. Then $\int_0^{\pi} c(u)\,du \leq \pi H$.
+\end{lemma}
+
+
+\begin{proof}
+Set $S_1 = \int_0^{\pi} c(u)\,du$. If $S_1 \leq 0$, then $S_1 \leq 0 < \pi H$. Assume
+$S_1 > 0$. We first verify the strict ordering hypothesis of Proposition 4.1: let $\ell > 0$ and
+let $q$ be any $\pi$-periodic differentiable solution of (4.1) with $\int_0^{\pi} q(u)\,du = 0$.
+Since $\int_0^{\pi} (c(u) - q(u))\,du = S_1 > 0$, the continuous $\pi$-periodic function $c - q$
+attains a positive value at some point $u_*$. If $c - q$ were not strictly positive everywhere, let
+$t_0 = \inf\{t > 0 : c(u_* + t) \leq q(u_* + t)\} > 0$. At $u_0 = u_* + t_0$ we have
+$c(u_0) = q(u_0)$ and $c(u) > q(u)$ for $u \in [u_*, u_0)$, which implies
+$c'(u_0) - q'(u_0) \leq 0$; however, (4.1) gives
+$q'(u_0) = 1 + q(u_0)^2 - 0 = 1 + c(u_0)^2$, contradicting $c'(u_0) < 1 + c(u_0)^2$. (In fact, for
+strict chord inequality $(c(u)-q)(c(v)+q) < H^2(1+q^2)$ we obtain the same ordering at the global
+minimum of $c - q$.) Hence $q(u) < c(u)$ for all $u \in \mathbb{R}$.
+
+Proposition 4.1 therefore supplies $\ell_* > 0$ and a $\pi$-periodic differentiable function $q$
+solving (4.1) at $\ell = \ell_*$ with $\int_0^{\pi} q(u)\,du = 0$ and $q(u) < c(u)$ everywhere.
+Define $\psi(u) = \exp\!\left(-\int_0^u q(t)\,dt\right) > 0$. Because $q$ is $\pi$-periodic
+with mean zero, $\psi$ is $\pi$-periodic and $C^2$, with $\psi' = -q\psi$ and
+\[
+1 + \frac{\psi''(u)}{\psi(u)}
+  = 1 + q(u)^2 - q'(u)
+  = \frac{(c(u) - q(u))^2}{\ell_*^2} > 0.
+\]
+Since $c(u) - q(u) > 0$, Proposition 2.3 (Ermakov--Pinney) yields
+\[
+\pi \geq \int_0^{\pi} \sqrt{1 + \frac{\psi''(u)}{\psi(u)}}\,du
+  = \frac{1}{\ell_*}\int_0^{\pi} \bigl(c(u) - q(u)\bigr)\,du
+  = \frac{S_1}{\ell_*},
+\]
+so $S_1 \leq \pi \ell_*$. It remains to prove $\ell_* \leq H$. Define
+$g(u) = u + \mathrm{arccot}(q(u))$. Using $\mathrm{arccot}'(t) = -(1 + t^2)^{-1}$ and (4.1),
+\[
+g'(u) = 1 - \frac{q'(u)}{1 + q(u)^2} = \frac{(c(u) - q(u))^2}{\ell_*^2(1 + q(u)^2)} > 0,
+\]
+while $g(u + \pi) = g(u) + \pi$ and $g(u) - u \in (0, \pi)$, so $\sin(g(u) - u) > 0$ and
+$\cot(g(u) - u) = q(u)$. Multiplying the chord inequality
+$(c(u) - q(u))(c(g(u)) + q(u)) \leq H^2(1 + q(u)^2)$ by the positive quantity
+$(c(u) - q(u)) / (\ell_*^2(1 + q(u)^2))$ gives
+\[
+\bigl(c(g(u)) + q(u)\bigr) g'(u) \leq \frac{H^2}{\ell_*^2}\bigl(c(u) - q(u)\bigr)
+\]
+for all $u \in \mathbb{R}$. Integrating over $[0, \pi]$: by the change of variables $v = g(u)$
+and $\pi$-periodicity of $c$,
+\[
+\int_0^{\pi} c(g(u))\,g'(u)\,du = \int_{g(0)}^{g(0)+\pi} c(v)\,dv = \int_0^{\pi} c(v)\,dv = S_1,
+\]
+and by $\pi$-periodicity of $q$ together with $\int_0^{\pi} q = 0$,
+\[
+\int_0^{\pi} q(u)\,g'(u)\,du
+  = \int_0^{\pi} q(u)\,du - \int_0^{\pi} \frac{q(u) q'(u)}{1 + q(u)^2}\,du
+  = -\tfrac{1}{2}\bigl[\log(1 + q(u)^2)\bigr]_0^{\pi} = 0.
+\]
+Consequently,
+\[
+S_1 = \int_0^{\pi} \bigl(c(g(u)) + q(u)\bigr) g'(u)\,du
+  \leq \frac{H^2}{\ell_*^2}\int_0^{\pi} \bigl(c(u) - q(u)\bigr)\,du
+  = \frac{H^2}{\ell_*^2} S_1.
+\]
+Since $S_1 > 0$, this forces $\ell_*^2 \leq H^2$, hence $\ell_* \leq H$ and
+$\int_0^{\pi} c(u)\,du = S_1 \leq \pi \ell_* \leq \pi H$.
+\end{proof}
+
+
+\subsection{Monotone-angle envelope and Steklov regularization}
+
+
+\begin{proof}[Proof of Theorem~1.4]
+If $H = 0$, the case $H > 0$ applied to every $\varepsilon > 0$ gives
+$\int_0^{\pi} c(u)\,du \leq \pi\varepsilon$ and hence $\int_0^{\pi} c(u)\,du \leq 0$; assume
+therefore that $H > 0$. Let $c : \mathbb{R} \to \mathbb{R}$ be $\pi$-periodic, interval-integrable
+on $[0,\pi]$, bounded by $|c(u)| \leq M$ ($M > 0$), and satisfy
+the chord bound $(c(u) - q)(c(v) + q) \leq H^2(1 + q^2)$ whenever $0 < v - u < \pi$, where
+$q = \cot(v - u)$ (without assuming measurability of $c$, as in \leandecl{circle\_\allowbreak cotangent\_\allowbreak majorant} and \leandecl{circle\_\allowbreak cotangent\_\allowbreak ineq}, we construct a Borel-measurable
+$\pi$-periodic majorant $\tilde{c} \geq c$ with $|\tilde{c}| \leq M$ and
+$\int_0^{\pi} \tilde{c} \leq \pi H$). Put $g_0(u) = u + \mathrm{arccot}(c(u))$. Setting
+$\delta = \mathrm{arccot}(M) \in (0, \pi/2)$, we have $u + \delta \leq g_0(u) \leq u + \pi - \delta$
+and $g_0(u + \pi) = g_0(u) + \pi$. For any $u$ and $v \in (u, u + \pi)$, clearing the positive
+factor $\sin^2(v - u)$ converts the chord inequality into the sine cross-ratio inequality
+\begin{equation}
+\sin\bigl(v - g_0(u)\bigr)\,\sin\bigl(g_0(v) - u\bigr)
+  \leq H^2\,\sin\bigl(g_0(u) - u\bigr)\,\sin\bigl(g_0(v) - v\bigr).
+\tag{4.2}
+\end{equation}
+Define the nondecreasing lower envelope
+\[
+\widetilde{f}(u) = \inf_{w \geq u} g_0(w),
+\qquad
+\widetilde{c}(u) = \cot\bigl(\widetilde{f}(u) - u\bigr).
+\]
+Then $\widetilde{f}$ is nondecreasing (hence Borel measurable), satisfies
+$\widetilde{f}(u + \pi) = \widetilde{f}(u) + \pi$ and
+$u + \delta \leq \widetilde{f}(u) \leq g_0(u) \leq u + \pi - \delta$, and satisfies
+$c(u) \leq \widetilde{c}(u)$ and $|\widetilde{c}(u)| \leq M$ everywhere (as $\cot$ is strictly
+decreasing on $(0,\pi)$). Furthermore, $\widetilde{f}$ preserves (4.2) for all $v \in (u, u + \pi)$:
+\begin{itemize}
+\item If $u < \widetilde{f}(u) < v < \widetilde{f}(v) < u + \pi$, pick $w \geq u$ and $w' \geq v$
+  with $g_0(w)$ and $g_0(w')$ arbitrarily close to $\widetilde{f}(u)$ and $\widetilde{f}(v)$, so
+  $u \leq w < g_0(w) < v \leq w' < g_0(w') < u + \pi$. Using the angle-addition monotonicity
+  identities $\sin(v - a)\sin(b - w') \leq \sin(w' - a)\sin(b - v)$ (for $a < v \leq w' < b < a + \pi$)
+  and $\sin(b - u)/\sin(a - u) \leq \sin(b - w)/\sin(a - w)$ (for $u \leq w < a < b < u + \pi$),
+  (4.2) at $(w, w')$ implies (4.2) for $\widetilde{f}$ at $(u, v)$ in the limit.
+\item If $v < \widetilde{f}(u) < u + \pi < \widetilde{f}(v) < v + \pi$, then
+  $v < \widetilde{f}(u) \leq g_0(u) < u + \pi < \widetilde{f}(v) \leq g_0(v) < v + \pi$, and
+  monotonicity of $a \mapsto \sin(a - v)/\sin(a - u)$ on $(v, u + \pi)$ and of
+  $b \mapsto \sin(b - u - \pi)/\sin(b - v)$ on $(u + \pi, v + \pi)$ yields (4.2) directly from
+  $(u, v)$.
+\item In all remaining sign configurations, the left-hand side of (4.2) for $\widetilde{f}$ is $\leq 0$,
+  while the right-hand side is $> 0$.
+
+\end{itemize}
+Now fix any $H' > H$. For small $h > 0$, form the iterated Steklov average
+$g_h(u) = (2h)^{-1}\int_{u-h}^{u+h} g_{1,h}(s)\,ds$, where
+$g_{1,h}(s) = (2h)^{-1}\int_{s-h}^{s+h} \widetilde{f}(t)\,dt$ (with a small convex combination
+with $s \mapsto s + \pi/2$ so that $g_h'(u) > 0$ strictly everywhere). Then $g_h$ is $C^1$, satisfies
+$g_h(u + \pi) = g_h(u) + \pi$, $g_h(u) \in [u + \delta, u + \pi - \delta]$, and $g_h'(u) > 0$,
+so the $C^1$ $\pi$-periodic profile $c_h(u) = \cot(g_h(u) - u)$ satisfies
+$1 + c_h(u)^2 - c_h'(u) = g_h'(u)(1 + c_h(u)^2) > 0$, i.e. $c_h'(u) < 1 + c_h(u)^2$ everywhere.
+Using the two-sided monotonicity sandwich
+$\widetilde{f}(u - 2h) \leq g_h(u) \leq \widetilde{f}(u + 2h)$ and the uniform positive lower
+bound $\sin(g_h(u) - u) \geq \sin\delta > 0$, the sine inequality (4.2) for $\widetilde{f}$
+implies (4.2) for $g_h$ with constant $H'$ once $h > 0$ is sufficiently small. Lemma 4.2 gives
+$\int_0^{\pi} c_h(u)\,du \leq \pi H'$. Since $g_h(u) \to \widetilde{f}(u)$ at every continuity
+point of the monotone function $\widetilde{f}$ (hence almost everywhere) and $|c_h(u)| \leq M$,
+dominated convergence gives
+$\int_0^{\pi} c(u)\,du \leq \int_0^{\pi} \widetilde{c}(u)\,du \leq \pi H'$. Letting
+$H' \downarrow H$ completes the proof of Theorem 1.4.
+\end{proof}
+
+
+
+\section{The Sharp Two-Dimensional de Sitter Slab Inequality}
+
+First, a direct verification in cylindrical coordinates (\leandecl{de\_\allowbreak sitter\_\allowbreak slab\_\allowbreak disk}) confirms that for
+every $H \geq 0$ and all $(\varphi_1, z_1), (\varphi_2, z_2) \in [0, 2\pi) \times [-H, H]$,
+\begin{align*}
+\bigl|\langle \varpi(\varphi_1, z_1), \varpi(\varphi_2, z_2)\rangle_{2,1}\bigr|
+  &= \bigl|\sqrt{1 + z_1^2}\sqrt{1 + z_2^2}\cos(\varphi_1 - \varphi_2) - z_1 z_2\bigr| \\
+  &\leq (1 + H^2) + H^2 = 1 + 2 H^2,
+\end{align*}
+and $\mathrm{vol}([0, 2\pi) \times [-H, H]) = 4\pi H$.
+
+To prove the sharp upper bound $\mathrm{vol}(F) \leq 4\pi H$, reorganize $\mathrm{dS}^2$ along
+a single regulus of null generators (\leandecl{dsNull}):
+\[
+\nu(u, c) = \bigl(-c\sin(2u) - \cos(2u),\, c\cos(2u) - \sin(2u),\, -c\bigr),
+\; (u, c) \in [0, \pi) \times \mathbb{R}.
+\]
+Every point $\nu(u, c)$ lies on $\mathrm{dS}^2$, since
+$(-c\sin 2u - \cos 2u)^2 + (c\cos 2u - \sin 2u)^2 - (-c)^2 = (1 + c^2) - c^2 = 1$, and
+$\nu(u + \pi, c) = \nu(u, c)$. Expanding by angle-subtraction identities (\leandecl{lorentzIP\_\allowbreak dsNull},
+\leandecl{lorentzIP\_\allowbreak dsNull\_\allowbreak iff}) yields, for all $u, v, c_1, c_2 \in \mathbb{R}$ with
+$\sin(v - u) \neq 0$ and $q = \cot(v - u)$,
+\begin{equation}
+\langle \nu(u, c_1), \nu(v, c_2)\rangle_{2,1}
+  = -1 - 2\sin^2(v - u)\,\bigl(c_1 - q\bigr)\bigl(c_2 + q\bigr).
+\tag{5.1}
+\end{equation}
+(When $\sin(v - u) = 0$, $\nu(u, c_1)$ and $\nu(v, c_2)$ lie on the same null line and
+$\langle \nu(u, c_1), \nu(v, c_2)\rangle_{2,1} = 1$, which satisfies $|1| \leq 1 + 2H^2$
+automatically.) Using $1 + q^2 = \sin^{-2}(v - u)$, (5.1) gives the exact equivalence
+\begin{equation}
+\begin{gathered}
+\bigl|\langle \nu(u, c_1), \nu(v, c_2)\rangle_{2,1}\bigr| \leq 1 + 2 H^2 \\
+  \iff -(1 + H^2)(1 + q^2) \leq (c_1 - q)(c_2 + q) \leq H^2(1 + q^2),
+\end{gathered}
+\tag{5.2}
+\end{equation}
+whose upper inequality is precisely the circle-cotangent relation of Theorem 1.4. Notice also that
+if $(u, c_1)$ and $(v, c_2)$ satisfy the upper inequality of (5.2), then the reflected pair
+$(-v, -c_2)$ and $(-u, -c_1)$ satisfies the exact same inequality: setting $u' = -v$ and $v' = -u$
+leaves $v' - u' = v - u$ and $q$ unchanged, while
+$(-c_2 - q)(-c_1 + q) = (c_1 - q)(c_2 + q) \leq H^2(1 + q^2)$.
+
+
+\begin{lemma}[One-dimensional Helly compatibility on null fibers; \leandecl{ds\_\allowbreak fiber\_\allowbreak interval\_\allowbreak nonempty}] % Lemma 5.1
+Let $H > 0$ and $M \geq H$, and let $G \subseteq [0, \pi) \times [-M, M]$ be a set such that
+$|\langle \nu(u, c_1), \nu(v, c_2)\rangle_{2,1}| \leq 1 + 2 H^2$ for all
+$(u, c_1), (v, c_2) \in G$. Then for every $u_0 \in [0, \pi)$ there exists
+$c_0 \in [-M, M]$ such that $|\langle \nu(u_0, c_0), \nu(v, c)\rangle_{2,1}| \leq 1 + 2 H^2$
+for all $(v, c) \in G$.
+\end{lemma}
+
+
+\begin{proof}
+For each $(v, c) \in G$ with $v \neq u_0$, writing $q = \cot(v - u_0)$, the two-sided
+condition (5.2) on $c_0$ is a closed interval $I(v, c) \subseteq \mathbb{R}$ (bounded by linear
+fractional endpoints in $c$ depending on the sign of $c + q$), which automatically intersects
+$[-H, H]$ nontrivially when $G = \emptyset$ (since $H \leq M$). Checking pairwise intersections
+$I(v_1, c_1) \cap I(v_2, c_2) \cap [-M, M] \neq \emptyset$ splits into four elementary cases
+according to whether each lower/upper bound comes from the upper or lower inequality in (5.2) (or
+from $\pm M$); in each case, clearing the positive denominators reduces the inequality between the
+lower endpoint and the upper endpoint to a direct algebraic consequence of (5.2) applied to the
+pair $(v_1, c_1), (v_2, c_2) \in G$ and $|c_1|, |c_2| \leq M$. Taking the supremum of all lower
+endpoints (bounded above by the infimum of all upper endpoints) produces the required
+$c_0 \in [-M, M]$.
+\end{proof}
+
+
+\begin{proof}[Proof of Theorem 1.3 (\leandecl{de\_\allowbreak sitter\_\allowbreak slab\_\allowbreak ineq})]
+We may assume $H > 0$: if $H = 0$, then $F$ satisfies
+the hypothesis for every $H' = (n + 1)^{-1} > 0$, giving $\mathrm{vol}(F) \leq 4\pi/(n+1) \to 0$.
+Next, in null coordinates the bijection $\Psi : [0, \pi) \times \mathbb{R} \to [0, 2\pi) \times \mathbb{R}$
+defined by $\Psi(u, c) = \bigl(2u + \beta(c) \bmod 2\pi,\; -c\bigr)$, where
+$\beta(c) = \mathrm{arccot}(c) + \pi/2$, satisfies $\varpi(\Psi(u, c)) = \nu(u, c)$ and scales
+Lebesgue measure by the constant factor $2$ (on each horizontal fiber $c = \text{const}$, the
+piecewise-linear circle doubling map $u \mapsto 2u + \beta(c) \bmod 2\pi$ pushes Lebesgue
+measure on $[0, \pi)$ to $\tfrac{1}{2}$ times Lebesgue measure on $[0, 2\pi)$). Thus, setting
+$G_0 = \Psi^{-1}(F) \subseteq [0, \pi) \times \mathbb{R}$, we have
+$\mathrm{vol}(F) = 2\,\mathrm{vol}(G_0)$, and by monotone convergence along the truncations
+$G_{0,M} = G_0 \cap ([0, \pi) \times [-M, M])$ ($M \geq H$) it suffices to prove
+$\mathrm{vol}(G_{0,M}) \leq 2\pi H$ for each $M \geq H$.
+
+Apply Zorn's lemma to the family of subsets $G \subseteq [0, \pi) \times [-M, M]$ containing
+$G_{0,M}$ whose elements pairwise satisfy $|\langle \nu(p), \nu(q)\rangle_{2,1}| \leq 1 + 2 H^2$
+(the union of any chain obviously preserves this pairwise condition). Let $G_*$ be a maximal such
+set. By continuity of $\langle \nu(\cdot), \nu(\cdot)\rangle_{2,1}$, the closure of $G_*$ in
+$[0, \pi) \times [-M, M]$ is still admissible, so $G_*$ is closed in $[0, \pi) \times [-M, M]$;
+and by Lemma 5.1 and maximality, every fiber $S_{+}(u) = \{c \in [-M, M] : (u \bmod \pi, c) \in G_*\}$
+is nonempty. Define two $\pi$-periodic functions bounded by $M$:
+\begin{gather*}
+c_{+}(u) = \sup S_{+}(u), \qquad c_{-}(u) = \sup S_{-}(u),\\
+S_{-}(u) = \bigl\{d \in [-M, M] : ((-u) \bmod \pi, -d) \in G_*\bigr\}.
+\end{gather*}
+Because $G_*$ is closed in $[0, \pi) \times [-M, M]$, both $c_{+}$ and $c_{-}$ are upper
+semicontinuous (for any $t \in \mathbb{R}$, $\{u \in [0, \pi) : c_{+}(u) \geq t\}$ is the
+projection of the compact set $G_* \cap ([0, \pi) \times [t, M])$), hence Borel measurable. By
+(5.2) and the reflection symmetry noted above, both $c_{+}$ and $c_{-}$ satisfy the hypothesis of
+Theorem 1.4 on all chords $v - u \notin \pi\mathbb{Z}$. Therefore Theorem 1.4 yields
+\[
+\int_0^{\pi} c_{+}(u)\,du \leq \pi H
+\qquad\text{and}\qquad
+\int_0^{\pi} c_{-}(u)\,du \leq \pi H.
+\]
+For every $(u, c) \in G_{0,M} \subseteq G_*$, we have $c \in S_{+}(u)$ and $-c \in S_{-}(-u)$,
+hence $-c_{-}(-u) \leq c \leq c_{+}(u)$, so the fiber $\{c : (u, c) \in G_{0,M}\}$ has Lebesgue
+measure at most $c_{+}(u) + c_{-}(-u)$. Integrating over $u \in [0, \pi)$ by Tonelli's theorem and
+using $\int_0^{\pi} c_{-}(-u)\,du = \int_0^{\pi} c_{-}(u)\,du$ (by $\pi$-periodicity) gives
+\[
+\mathrm{vol}(G_{0,M})
+  \leq \int_0^{\pi} \bigl(c_{+}(u) + c_{-}(-u)\bigr)\,du
+  \leq \pi H + \pi H = 2\pi H,
+\]
+and therefore $\mathrm{vol}(F_M) = 2\,\mathrm{vol}(G_{0,M}) \leq 4\pi H$. Sending
+$M \to \infty$ concludes the proof.
+\end{proof}
+
+
+
+\section{Haar Trace-Fiber Disintegration and Proof of Theorem 1.1}
+
+
+\subsection{Origin-symmetrization, $\mathrm{GL}(2,\mathbb{R})$ invariance, and radial layer-cake}
+
+Let $K \subset \mathbb{R}^2$ be a compact convex body with $0 \in \mathrm{int}(K)$ and $\lambda \geq 1$.
+
+\begin{enumerate}
+\item \emph{Invertibility and origin-symmetrization (\leandecl{det\_\allowbreak ne\_\allowbreak zero\_\allowbreak of\_\allowbreak mem\_\allowbreak Rset}, \leandecl{rset\_\allowbreak subset\_\allowbreak symm})}: Since
+  $0 \in \mathrm{int}(K)$, there is $\delta > 0$ with $\delta e_1, \delta e_2 \in K$. For any
+  $A \in \mathcal{R}(K,\lambda)$, choosing $u, v \in K$ with $A u = \lambda^{-1}\delta e_1$ and
+  $A v = \lambda^{-1}\delta e_2$ gives $\det A \cdot \det[u\;v] = (\lambda^{-1}\delta)^2 > 0$, so
+  $\det A \neq 0$ and $A$ is injective. Set $K_s = K \cap (-K)$, which is a compact origin-symmetric
+  convex body with $0 \in \mathrm{int}(K_s)$. For any $A \in \mathcal{R}(K,\lambda)$, linearity and
+  injectivity of $A$ immediately yield $A(K_s) = A(K) \cap (-A(K)) \subseteq (\lambda K) \cap (-\lambda K) = \lambda K_s$
+  and $\lambda^{-1} K_s = (\lambda^{-1} K) \cap (-\lambda^{-1} K) \subseteq A(K) \cap (-A(K)) = A(K_s)$.
+  Hence $\mathcal{R}^{\pm}(K,\lambda) \subseteq \mathcal{R}^{\pm}(K_s,\lambda)$ and
+  $\rho^{\pm}(K,\lambda) \leq \rho^{\pm}(K_s,\lambda)$. Thus we may assume $K = -K$.
+
+\item \emph{$\mathrm{GL}(2,\mathbb{R})$ invariance (\leandecl{conj\_\allowbreak setLIntegral\_\allowbreak eq}, \leandecl{rset\_\allowbreak linear\_\allowbreak image},
+  \leandecl{rhoPos\_\allowbreak linear\_\allowbreak image}, \leandecl{rhoNeg\_\allowbreak linear\_\allowbreak image}, \leandecl{rho\_\allowbreak linear\_\allowbreak image})}: For $S \in \mathrm{GL}(2,\mathbb{R})$,
+  $\mathcal{R}(S(K),\lambda) = \{S A S^{-1} : A \in \mathcal{R}(K,\lambda)\}$ and the linear
+  automorphism $L(A) = S A S^{-1}$ of $\mathbb{R}^{2\times 2}$ has $\det L = (\det S \cdot \det S^{-1})^2 = 1$,
+  preserving Lebesgue measure $dA$ and $\det A$.
+
+\item \emph{Minkowski operator norm and radial integration (\leandecl{gauge\_\allowbreak props}, \leandecl{opNorm\_\allowbreak props},
+  \leandecl{mem\_\allowbreak rset\_\allowbreak smul\_\allowbreak iff}, \leandecl{radial\_\allowbreak cond\_\allowbreak lintegral})}: For any origin-symmetric compact convex body $K$, its Minkowski
+  gauge $\|\cdot\|_K$ is a norm on $\mathbb{R}^2$ with $K = \{x : \|x\|_K \leq 1\}$, and the
+  induced operator norm $\|B\|_K = \sup_{x \in K} \|B x\|_K$ is continuous, submultiplicative, and
+  satisfies $\|I_2\|_K = 1$. For $\varepsilon \in \{+1,-1\}$, $B \in \mathrm{GL}(2,\mathbb{R})$
+  with $\det B = \varepsilon$, and $r > 0$, we have
+\[
+r B \in \mathcal{R}(K,\lambda)
+   \iff
+   \frac{\|B^{-1}\|_K}{\lambda} \leq r \leq \frac{\lambda}{\|B\|_K}.
+\]
+Putting $\kappa_K(B) = \|B\|_K \|B^{-1}\|_K \geq \|B B^{-1}\|_K = 1$, this interval is nonempty
+(up to a single point) iff $\kappa_K(B) \leq \lambda^2$, in which case
+\begin{equation}
+\int_{\|B^{-1}\|_K/\lambda}^{\lambda/\|B\|_K} \frac{2\,dr}{r}
+     = 2\log\frac{\lambda^2}{\kappa_K(B)}
+     = 4\int_{\sqrt{\kappa_K(B)}}^{\lambda} \frac{d\tau}{\tau}
+     = 4\int_1^{\lambda} \mathbf{1}_{\mathcal{C}_K^{\varepsilon}(\tau)}(B)\,\frac{d\tau}{\tau},
+   \tag{6.1}
+\end{equation}
+where $\mathcal{C}_K^{\varepsilon}(\tau) = \{B : \det B = \varepsilon,\; \kappa_K(B) \leq \tau^2\}$.
+\end{enumerate}
+
+\subsection{Pairwise spectral-radius trace bounds}
+
+\begin{lemma}[Trace bounds on $\mathcal{C}_K^{\varepsilon}(\tau)$; \leandecl{abs\_\allowbreak eig\_\allowbreak le\_\allowbreak opNorm}, \leandecl{abs\_\allowbreak trace\_\allowbreak le\_\allowbreak of\_\allowbreak sl2\_\allowbreak cond}, \leandecl{condSet\_\allowbreak trace\_\allowbreak bounds}, \leandecl{condSet\_\allowbreak disk\_\allowbreak iff}] % Lemma 6.1
+Let $K \subset \mathbb{R}^2$ be an origin-symmetric compact convex body with $0 \in \mathrm{int}(K)$,
+let $\varepsilon \in \{+1,-1\}$, and let $\tau \geq 1$.
+\begin{enumerate}
+\item For all $B_1, B_2 \in \mathcal{C}_K^{\varepsilon}(\tau)$,
+\[
+\bigl|\mathrm{tr}(B_1 B_2^{-1})\bigr| \leq \tau^2 + \tau^{-2}
+  \qquad\text{and}\qquad
+  \bigl|\mathrm{tr}(B_1 B_2)\bigr| \leq \tau^2 + \tau^{-2}.
+\]
+\item For every $B \in \mathcal{C}_K^{+1}(\tau)$, $|\mathrm{tr}\,B| \leq \tau + \tau^{-1}$; for every
+  $B \in \mathcal{C}_K^{-1}(\tau)$, $|\mathrm{tr}\,B| \leq \tau - \tau^{-1}$.
+\item For the Euclidean unit disk $D$ and any $B$ with $\det B = \varepsilon \in \{+1,-1\}$,
+\[
+B \in \mathcal{C}_D^{\varepsilon}(\tau)
+  \iff
+  \|B\|_{\mathrm{F}}^2 := B_{11}^2 + B_{12}^2 + B_{21}^2 + B_{22}^2 \leq \tau^2 + \tau^{-2}.
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+First, if $C \in \mathrm{SL}(2,\mathbb{R})$ satisfies $\|C\|_K \|C^{-1}\|_K \leq s^2$ with
+$s \geq 1$, then $|\mathrm{tr}\,C| \leq s + s^{-1}$: this is immediate if $|\mathrm{tr}\,C| \leq 2$
+(since $s + s^{-1} \geq 2$); if $|\mathrm{tr}\,C| > 2$, then $C$ has distinct real eigenvalues
+$\mu$ and $\mu^{-1}$ with $|\mu| > 1$, so picking $v \neq 0$ with $C v = \mu v$ (from the nonzero
+matrix $C - \mu^{-1} I_2$ by Cayley--Hamilton) gives $|\mu| \leq \|C\|_K$, and likewise
+$|\mu| \leq \|C^{-1}\|_K$ since $C^{-1}$ has the same trace and determinant. Thus $|\mu| \leq s$,
+and monotonicity of $t \mapsto t + t^{-1}$ on $[1,\infty)$ yields
+$|\mathrm{tr}\,C| = |\mu| + |\mu|^{-1} \leq s + s^{-1}$.
+
+For (1), both $C_1 = B_1 B_2^{-1}$ and $C_2 = B_1 B_2$ lie in $\mathrm{SL}(2,\mathbb{R})$ (as
+$\varepsilon^2 = 1$), and submultiplicativity gives
+\[
+\|B_1 B_2^{-1}\|_K \|B_2 B_1^{-1}\|_K
+  \leq \bigl(\|B_1\|_K \|B_1^{-1}\|_K\bigr)\bigl(\|B_2\|_K \|B_2^{-1}\|_K\bigr) \leq \tau^4,
+\]
+and similarly $\|B_1 B_2\|_K \|B_2^{-1} B_1^{-1}\|_K \leq \tau^4$; applying the claim with
+$s = \tau^2$ gives both inequalities in (1). Taking $s = \tau$ for $\varepsilon = +1$ gives the
+first inequality in (2). For $\varepsilon = -1$, $B \in \mathcal{C}_K^{-1}(\tau)$ has distinct real
+eigenvalues $\pm|\mu|$ and $\mp|\mu|^{-1}$ with $|\mu| \geq 1$ and $|\mathrm{tr}\,B| = |\mu| - |\mu|^{-1}$;
+both $B$ and $B^{-1}$ have eigenvalue $\pm|\mu|$, so $|\mu| \leq \tau$ and
+$|\mathrm{tr}\,B| \leq \tau - \tau^{-1}$. Finally, for (3), if $\det B = \varepsilon$ then $B^{\mathsf{T}} B$
+is symmetric positive definite with determinant $1$ and trace $\|B\|_{\mathrm{F}}^2$, hence largest
+eigenvalue $\lambda_+ = \tfrac{1}{2}(\|B\|_{\mathrm{F}}^2 + \sqrt{\|B\|_{\mathrm{F}}^4 - 4}) \geq 1$,
+and $\|B\|_D^2 = \|B^{-1}\|_D^2 = \lambda_+$; thus $\kappa_D(B) = \lambda_+ \leq \tau^2$ iff
+$\|B\|_{\mathrm{F}}^2 = \lambda_+ + \lambda_+^{-1} \leq \tau^2 + \tau^{-2}$.
+\end{proof}
+
+
+\subsection{Explicit $4\times 4$ Haar Jacobians and fiberwise comparison}
+
+Outside a Lebesgue-null union of hypersurfaces (\leandecl{r4\_\allowbreak boundary\_\allowbreak null}), $\mathrm{GL}(2,\mathbb{R})$ is
+partitioned into four open chart images:
+
+\begin{itemize}
+\item \textbf{Two elliptic charts} ($\mathrm{sgn} \in \{+1,-1\}$, covering
+  $\{A : \det A > 0,\; (\mathrm{tr}\,A)^2 < 4\det A,\; \mathrm{sgn}\cdot A_{21} < 0\}$): for
+  $(r, T, x, y) \in (0,\infty) \times (-2, 2) \times \mathbb{R} \times (0,\infty)$, set
+  $\alpha = \tfrac{1}{2}\mathrm{sgn}\sqrt{4 - T^2}$ and
+\end{itemize}
+\begin{gather*}
+\Phi_{\mathrm{ell}}^{\mathrm{sgn}}(r, T, x, y) = r\,U_{\mathrm{ell}}^{\mathrm{sgn}}(T; x, y),
+  \\
+  U_{\mathrm{ell}}^{\mathrm{sgn}}(T; x, y)
+    = \frac{T}{2} I_2 + \alpha\begin{pmatrix} -x/y & (x^2+y^2)/y \\ -1/y & x/y \end{pmatrix}.
+\end{gather*}
+Then $\det U_{\mathrm{ell}}^{\mathrm{sgn}} = 1$, $\mathrm{tr}\,U_{\mathrm{ell}}^{\mathrm{sgn}} = T$,
+and a direct $4 \times 4$ determinant calculation (\leandecl{lintegral\_\allowbreak elliptic\_\allowbreak chart}) gives
+\[
+\bigl|\det D\Phi_{\mathrm{ell}}^{\mathrm{sgn}}(r, T, x, y)\bigr|
+    = \frac{r^3\sqrt{4 - T^2}}{y^2},
+  \qquad
+  \frac{|\det D\Phi_{\mathrm{ell}}^{\mathrm{sgn}}|}{|\det A|^2}
+    = \frac{2}{r}\cdot \frac{\sqrt{4 - T^2}}{2}\cdot \frac{1}{y^2}.
+\]
+
+\begin{itemize}
+\item \textbf{Unified hyperbolic and reflection de Sitter charts} ($\varepsilon \in \{+1,-1\}$, covering up
+  to the null set $\{A_{12} + A_{21} = 0\}$ the open region
+  $\{A : \varepsilon\det A > 0,\; (\mathrm{tr}\,A)^2 > 4\det A\}$ --- which for $\varepsilon = -1$ is
+  all of $\mathrm{GL}^{-}(2,\mathbb{R})$): for $r > 0$, $T \in \mathbb{R}$ with
+  $T^2 - 4\varepsilon > 0$, $\varphi \in (0, 2\pi)$, and $z \in \mathbb{R}$, set
+  $\beta = \tfrac{1}{2}\sqrt{T^2 - 4\varepsilon}$, $w = \varpi(\varphi, z) \in \mathrm{dS}^2$, and
+\end{itemize}
+\begin{gather*}
+\Phi_{\mathrm{dS}}^{\varepsilon}(r, T, \varphi, z) = r\,U_{\mathrm{dS}}^{\varepsilon}(T; \varphi, z),
+  \\
+  U_{\mathrm{dS}}^{\varepsilon}(T; \varphi, z)
+    = \frac{T}{2} I_2 + \beta\begin{pmatrix} w_1 & w_2 + w_3 \\ w_2 - w_3 & -w_1 \end{pmatrix}.
+\end{gather*}
+Since $w_1^2 + w_2^2 - w_3^2 = 1$, we have
+$\det U_{\mathrm{dS}}^{\varepsilon} = \tfrac{1}{4}T^2 - \beta^2 = \varepsilon$,
+$\mathrm{tr}\,U_{\mathrm{dS}}^{\varepsilon} = T$, and a direct $4 \times 4$ determinant calculation
+(\leandecl{lintegral\_\allowbreak deSitter\_\allowbreak chart}) gives
+\[
+\bigl|\det D\Phi_{\mathrm{dS}}^{\varepsilon}(r, T, \varphi, z)\bigr|
+    = r^3\sqrt{T^2 - 4\varepsilon},
+  \qquad
+  \frac{|\det D\Phi_{\mathrm{dS}}^{\varepsilon}|}{|\det A|^2}
+    = \frac{2}{r}\cdot \frac{\sqrt{T^2 - 4\varepsilon}}{2}.
+\]
+
+Applying Tonelli's theorem and the radial identity (6.1) (formalized in the lemmas \leandecl{elliptic\_\allowbreak fiber\_\allowbreak reduction} and \leandecl{deSitter\_\allowbreak fiber\_\allowbreak reduction}, and assembled in \leandecl{rhoPos\_\allowbreak disintegration} and \leandecl{rhoNeg\_\allowbreak disintegration}), we obtain for every
+origin-symmetric compact convex body $K$ and every $\lambda \geq 1$,
+\begin{equation}
+\begin{aligned}
+\rho^{+}(K,\lambda) = 4\int_1^{\lambda} \frac{d\tau}{\tau}
+  \biggl\{&\sum_{\mathrm{sgn} \in \{\pm 1\}} \int_{-2}^{2} \frac{\sqrt{4 - T^2}}{2}\,
+    \mu_{\mathbb{H}}\bigl(\mathcal{E}_K^{\mathrm{sgn}}(\tau, T)\bigr)\,dT \\
+  &+ \int_{|T| > 2} \frac{\sqrt{T^2 - 4}}{2}\,
+    \mathrm{vol}\bigl(\mathcal{H}_K^{+1}(\tau, T)\bigr)\,dT\biggr\},
+\end{aligned}
+\tag{6.2}
+\end{equation}
+\begin{equation}
+\rho^{-}(K,\lambda) = 4\int_1^{\lambda} \frac{d\tau}{\tau}
+  \int_{\mathbb{R}} \frac{\sqrt{T^2 + 4}}{2}\,
+    \mathrm{vol}\bigl(\mathcal{H}_K^{-1}(\tau, T)\bigr)\,dT,
+\tag{6.3}
+\end{equation}
+where $\mathcal{E}_K^{\mathrm{sgn}}(\tau, T) = \{z \in \mathbb{H}^2 : U_{\mathrm{ell}}^{\mathrm{sgn}}(T; z) \in \mathcal{C}_K^{+1}(\tau)\}$
+and $\mathcal{H}_K^{\varepsilon}(\tau, T) = \{q \in (0, 2\pi) \times \mathbb{R} : U_{\mathrm{dS}}^{\varepsilon}(T; q) \in \mathcal{C}_K^{\varepsilon}(\tau)\}$.
+
+Now compare every single fiber with the unit disk $D$:
+
+\begin{enumerate}
+\item \emph{Elliptic fibers (\leandecl{unitEll\_\allowbreak frob}, \leandecl{elliptic\_\allowbreak fiber\_\allowbreak le\_\allowbreak disk})}: Fix $\tau > 1$, $T \in (-2, 2)$,
+  and $\mathrm{sgn} \in \{\pm 1\}$, and set $S = (\tau - \tau^{-1})/\sqrt{4 - T^2} \geq 0$,
+  so $\tau^2 + \tau^{-2} = 2 + (\tau - \tau^{-1})^2 = 2 + \tfrac{4 - T^2}{4}(4 S^2)$. Direct
+  matrix calculations give, for all $p, q, z \in \mathbb{H}^2$,
+\end{enumerate}
+\[
+\mathrm{tr}\!\left(U_{\mathrm{ell}}^{\mathrm{sgn}}(T; p)\,U_{\mathrm{ell}}^{\mathrm{sgn}}(T; q)^{-1}\right)
+     = 2 + \frac{4 - T^2}{4}\,\delta(p, q)
+\]
+and
+\[
+\bigl\|U_{\mathrm{ell}}^{\mathrm{sgn}}(T; z)\bigr\|_{\mathrm{F}}^2
+     = 2 + \frac{4 - T^2}{4}\,\delta(z, i)\bigl(4 + \delta(z, i)\bigr).
+\]
+By Lemma 6.1(3), $z \in \mathcal{E}_D^{\mathrm{sgn}}(\tau, T)$ iff
+$\delta(z, i)(4 + \delta(z, i)) \leq 4 S^2$, which is equivalent to
+$\delta(z, i) \leq 2(\sqrt{1 + S^2} - 1)$, so
+$\mathcal{E}_D^{\mathrm{sgn}}(\tau, T) = \mathcal{D}_S$ with exact hyperbolic area
+$2\pi(\sqrt{1 + S^2} - 1)$. Meanwhile, for all $p, q \in \mathcal{E}_K^{\mathrm{sgn}}(\tau, T)$,
+Lemma 6.1(1) gives $2 + \tfrac{4 - T^2}{4}\delta(p, q) \leq 2 + \tfrac{4 - T^2}{4}(4 S^2)$,
+hence $\delta(p, q) \leq 4 S^2$. Theorem 1.2 therefore yields
+\[
+\mu_{\mathbb{H}}\bigl(\mathcal{E}_K^{\mathrm{sgn}}(\tau, T)\bigr)
+     \leq 2\pi\bigl(\sqrt{1 + S^2} - 1\bigr)
+     = \mu_{\mathbb{H}}\bigl(\mathcal{E}_D^{\mathrm{sgn}}(\tau, T)\bigr).
+\]
+
+\begin{enumerate}
+\item \emph{Hyperbolic and reflection de Sitter fibers (\leandecl{deSitter\_\allowbreak fiber\_\allowbreak le\_\allowbreak disk})}: Fix $\varepsilon \in \{\pm 1\}$,
+  $\tau > 1$, and $T \in \mathbb{R}$ with $T^2 - 4\varepsilon > 0$, and put
+  $a_{\varepsilon}(\tau) = \tau + \varepsilon\tau^{-1} > 0$. If $T^2 > a_{\varepsilon}(\tau)^2$,
+  then $\mathcal{H}_K^{\varepsilon}(\tau, T) = \emptyset$ by Lemma 6.1(2), so the inequality is
+  trivial. Assume $T^2 \leq a_{\varepsilon}(\tau)^2$ and define
+\end{enumerate}
+\[
+H = \sqrt{\frac{a_{\varepsilon}(\tau)^2 - T^2}{T^2 - 4\varepsilon}} \geq 0.
+\]
+For all $p, q \in (0, 2\pi) \times \mathbb{R}$, direct matrix multiplication gives
+\[
+\mathrm{tr}\!\left(U_{\mathrm{dS}}^{\varepsilon}(T; p)\,U_{\mathrm{dS}}^{\varepsilon}(T; q)^{-1}\right)
+     = \varepsilon\!\left(\frac{T^2}{2} - \frac{T^2 - 4\varepsilon}{2}\,\langle\varpi(p),\varpi(q)\rangle_{2,1}\right),
+\]
+\[
+\mathrm{tr}\!\left(U_{\mathrm{dS}}^{\varepsilon}(T; p)\,U_{\mathrm{dS}}^{\varepsilon}(T; q)\right)
+     = \frac{T^2}{2} + \frac{T^2 - 4\varepsilon}{2}\,\langle\varpi(p),\varpi(q)\rangle_{2,1},
+\]
+and
+\[
+\bigl\|U_{\mathrm{dS}}^{\varepsilon}(T; q)\bigr\|_{\mathrm{F}}^2
+     = T^2 - 2\varepsilon + (T^2 - 4\varepsilon)\,z^2
+     \qquad (q = (\varphi, z)).
+\]
+Since $\tau^2 + \tau^{-2} - \tfrac{1}{2}T^2 = \tfrac{1}{2}(T^2 - 4\varepsilon)(1 + 2 H^2)$,
+Lemma 6.1(1) implies that every pair $p, q \in \mathcal{H}_K^{\varepsilon}(\tau, T)$ satisfies
+$|\langle\varpi(p), \varpi(q)\rangle_{2,1}| \leq 1 + 2 H^2$, whereas Lemma 6.1(3) gives
+$\mathcal{H}_D^{\varepsilon}(\tau, T) = (0, 2\pi) \times [-H, H]$, of Lebesgue measure $4\pi H$.
+Theorem 1.3 therefore gives
+\[
+\mathrm{vol}\bigl(\mathcal{H}_K^{\varepsilon}(\tau, T)\bigr)
+     \leq 4\pi H
+     = \mathrm{vol}\bigl(\mathcal{H}_D^{\varepsilon}(\tau, T)\bigr).
+\]
+
+Integrating over $T$ and $\tau$ in (6.2) and (6.3) establishes $\rho^{+}(K,\lambda) \leq \rho^{+}(D,\lambda)$
+and $\rho^{-}(K,\lambda) \leq \rho^{-}(D,\lambda)$, hence $\rho(K,\lambda) \leq \rho(D,\lambda)$.
+
+
+\subsection{Exact evaluation on the unit disk}
+
+Using the semicircle integral $\int_{-c}^c \sqrt{c^2 - T^2}\,dT = \tfrac{1}{2}\pi c^2$ ($c \geq 0$;
+\leandecl{semicircle\_\allowbreak lintegral}), fix $\tau > 1$ and put $a = \tau + \tau^{-1} > 2$ and $b = \tau - \tau^{-1} > 0$:
+
+\begin{itemize}
+\item In $\mathrm{GL}^{+}(2,\mathbb{R})$ (\leandecl{rhoPos\_\allowbreak disk}), each of the two elliptic charts gives
+\end{itemize}
+\[
+\int_{-2}^2 \frac{\sqrt{4 - T^2}}{2}\cdot 2\pi\!\left(\frac{\sqrt{a^2 - T^2}}{\sqrt{4 - T^2}} - 1\right) dT
+    = \pi\int_{-2}^2 \sqrt{a^2 - T^2}\,dT - 2\pi^2,
+\]
+while the hyperbolic chart gives
+\[
+\int_{2 < |T| < a} \frac{\sqrt{T^2 - 4}}{2}\cdot 4\pi\frac{\sqrt{a^2 - T^2}}{\sqrt{T^2 - 4}}\,dT
+    = 2\pi\left(\frac{\pi a^2}{2} - \int_{-2}^2 \sqrt{a^2 - T^2}\,dT\right).
+\]
+The incomplete elliptic-arc integral $2\pi\int_{-2}^2 \sqrt{a^2 - T^2}\,dT$ cancels identically
+when the two elliptic components are added to the hyperbolic component, leaving
+\[
+\pi^2 a^2 - 4\pi^2 = \pi^2\bigl((\tau + \tau^{-1})^2 - 4\bigr) = \pi^2(\tau - \tau^{-1})^2.
+\]
+
+\begin{itemize}
+\item In $\mathrm{GL}^{-}(2,\mathbb{R})$ (\leandecl{rhoNeg\_\allowbreak disk}), the reflection chart gives the exact same
+  density in one step:
+\end{itemize}
+\[
+\int_{-b}^b \frac{\sqrt{T^2 + 4}}{2}\cdot 4\pi\frac{\sqrt{b^2 - T^2}}{\sqrt{T^2 + 4}}\,dT
+    = 2\pi\cdot\frac{\pi b^2}{2} = \pi^2(\tau - \tau^{-1})^2.
+\]
+
+Finally (\leandecl{tau\_\allowbreak disk\_\allowbreak lintegral}), integrating over $\tau \in (1,\lambda)$ yields
+\begin{align*}
+\rho^{+}(D,\lambda) = \rho^{-}(D,\lambda)
+  &= 4\pi^2\int_1^{\lambda} \frac{(\tau - \tau^{-1})^2}{\tau}\,d\tau
+   = 4\pi^2\int_1^{\lambda} (\tau - 2\tau^{-1} + \tau^{-3})\,d\tau \\
+  &= 2\pi^2\bigl(\lambda^2 - \lambda^{-2} - 4\log\lambda\bigr),
+\end{align*}
+and summing gives $\rho(D,\lambda) = 4\pi^2(\lambda^2 - \lambda^{-2} - 4\log\lambda)$ (\leandecl{rho\_\allowbreak disk})
+and $\rho(S(D),\lambda) = 4\pi^2(\lambda^2 - \lambda^{-2} - 4\log\lambda)$ for all
+$S \in \mathrm{GL}(2,\mathbb{R})$ (\leandecl{rho\_\allowbreak ellipse}). Note the non-degeneracy across the full range
+$\lambda \geq 1$: at $\lambda = 1$, $\rho(D, 1) = 0$ (since $\mathcal{R}(D,1) = \mathrm{O}(2)$ has
+zero four-dimensional Lebesgue measure); as $\lambda = 1 + \varepsilon \downarrow 1$,
+$\rho(D, 1 + \varepsilon) = \tfrac{32}{3}\pi^2 \varepsilon^3 + O(\varepsilon^4)$; and as
+$\lambda \to \infty$, $\rho(D,\lambda) \sim 4\pi^2 \lambda^2$.
+This completes the evaluation of $\rho^{+}(D,\lambda)$, $\rho^{-}(D,\lambda)$, $\rho(D,\lambda)$, and $\rho(S(D),\lambda)$, and with it the proof of Theorem~1.1.
+
+\section{Lean 4 Formalization, Sharpness, and Open Questions}
+
+\subsection{Formalization map}
+
+The complete formalization consists of $10{,}339$ lines of Lean~4 across two modules in the
+\leandecl{Mathoverflow160754} namespace: the auxiliary module
+\texttt{Mathoverflow160754/\allowbreak HyperbolicAndCotangent.lean} ($6{,}310$ lines, abbreviated \texttt{HC}
+in Table~\ref{tab:lean-map}), covering the planar origin-symmetric Blaschke--Santal\'o and
+Ermakov--Pinney inequalities, Schmidt's planar hyperbolic isodiametric inequality, periodic Riccati
+monodromy, and the sharp circle-cotangent inequality; and the root module
+\texttt{Mathoverflow160754.lean} ($4{,}029$ lines, abbreviated \texttt{Main}), covering the sharp
+two-dimensional de Sitter slab inequality, the $\mathrm{GL}(2,\mathbb{R})$ Haar trace-fiber
+disintegration, the exact disk and ellipse evaluations, and the main theorem. The development uses
+only nine fine-grained Mathlib imports, and all fifteen exported theorems depend strictly on the
+standard foundational axioms \texttt{[propext, Classical.choice, Quot.sound]}, with no unproved
+assertions and no heartbeat overrides.
+
+\begin{table}[ht]
+\centering
+\caption{Principal declarations in namespace \texttt{Mathoverflow160754}.}
+\label{tab:lean-map}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.34\textwidth}lr>{\raggedright\arraybackslash}p{0.46\textwidth}@{}}
+\toprule
+Declaration & File & Line & Mathematical content \\
+\midrule
+\leandecl{blaschke\_\allowbreak santalo\_\allowbreak 2d} & \texttt{HC} & 1099 & Symmetric Blaschke--Santal\'o bound $\mathrm{vol}(K)\mathrm{vol}(K^{\circ}) \le \pi^2$ \\
+\leandecl{ermakov\_\allowbreak pinney\_\allowbreak integral\_\allowbreak le\_\allowbreak pi} & \texttt{HC} & 1157 & Ermakov--Pinney bound $\int_0^{\pi}\sqrt{1+\psi''/\psi}\,du \le \pi$ \\
+\leandecl{hypArea\_\allowbreak disk} & \texttt{HC} & 1949 & Hyperbolic disk area $\mu_{\mathbb{H}}(\mathcal{D}_S) = 2\pi(\sqrt{1+S^2}-1)$ \\
+\leandecl{hyperbolic\_\allowbreak isodiametric\_\allowbreak 2d} & \texttt{HC} & 2949 & Schmidt's 2D hyperbolic isodiametric inequality (Theorem~1.2) \\
+\leandecl{periodic\_\allowbreak riccati\_\allowbreak exists} & \texttt{HC} & 4974 & Zero-mean periodic Riccati solution via $\mathrm{SL}(2,\mathbb{R})$ monodromy (Proposition~4.1) \\
+\leandecl{circle\_\allowbreak cotangent\_\allowbreak ineq} & \texttt{HC} & 6284 & Sharp circle-cotangent inequality $\int_0^{\pi} c \le \pi H$ (Theorem~1.4) \\
+\leandecl{de\_\allowbreak sitter\_\allowbreak slab\_\allowbreak disk} & \texttt{Main} & 48 & Area $\mathrm{vol}([0,2\pi)\times[-H,H]) = 4\pi H$ of the de Sitter slab \\
+\leandecl{de\_\allowbreak sitter\_\allowbreak slab\_\allowbreak ineq} & \texttt{Main} & 458 & Sharp 2D de Sitter slab inequality (Theorem~1.3) \\
+\leandecl{rhoPos\_\allowbreak linear\_\allowbreak image} & \texttt{Main} & 1173 & $\mathrm{GL}(2,\mathbb{R})$ invariance of $\rho^{+}(K,\lambda)$ \\
+\leandecl{rhoNeg\_\allowbreak linear\_\allowbreak image} & \texttt{Main} & 1186 & $\mathrm{GL}(2,\mathbb{R})$ invariance of $\rho^{-}(K,\lambda)$ \\
+\leandecl{rho\_\allowbreak linear\_\allowbreak image} & \texttt{Main} & 1199 & $\mathrm{GL}(2,\mathbb{R})$ invariance of $\rho(K,\lambda)$ \\
+\leandecl{rhoPos\_\allowbreak le} & \texttt{Main} & 3443 & Sharp bound $\rho^{+}(K,\lambda) \le \rho^{+}(D,\lambda)$ \\
+\leandecl{rhoNeg\_\allowbreak le} & \texttt{Main} & 3465 & Sharp bound $\rho^{-}(K,\lambda) \le \rho^{-}(D,\lambda)$ \\
+\leandecl{rhoPos\_\allowbreak disk} & \texttt{Main} & 3568 & Exact formula $\rho^{+}(D,\lambda) = 2\pi^2(\lambda^2 - \lambda^{-2} - 4\log\lambda)$ \\
+\leandecl{rhoNeg\_\allowbreak disk} & \texttt{Main} & 3811 & Exact formula $\rho^{-}(D,\lambda) = 2\pi^2(\lambda^2 - \lambda^{-2} - 4\log\lambda)$ \\
+\leandecl{rho\_\allowbreak disk} & \texttt{Main} & 3894 & Exact formula $\rho(D,\lambda) = 4\pi^2(\lambda^2 - \lambda^{-2} - 4\log\lambda)$ \\
+\leandecl{rho\_\allowbreak ellipse} & \texttt{Main} & 3905 & Equality $\rho(S(D),\lambda) = 4\pi^2(\lambda^2 - \lambda^{-2} - 4\log\lambda)$ for $\det S \ne 0$ \\
+\leandecl{mathoverflow\_\allowbreak 160754} & \texttt{Main} & 3914 & Main theorem $\rho(K,\lambda) \le \rho(D,\lambda)$ for all $\lambda \ge 1$ (Theorem~1.1) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sharpness, failure of pointwise comparison, and projective-duality perspective}
+
+\begin{enumerate}
+\item \emph{Equality cases.} Every origin-centered ellipse $E = S(D)$ ($S \in \mathrm{GL}(2,\mathbb{R})$)
+  attains equality simultaneously in $\rho^{+}(E,\lambda) \le \rho^{+}(D,\lambda)$,
+  $\rho^{-}(E,\lambda) \le \rho^{-}(D,\lambda)$, and $\rho(E,\lambda) \le \rho(D,\lambda)$ for
+  every $\lambda \ge 1$. For a fixed boost $S \in \mathrm{SL}(2,\mathbb{R})$, the slice
+  $\mathcal{H}_{S(D)}^{\varepsilon}(\tau, T)$ is a tilted de Sitter slab attaining equality in
+  Theorem~1.3 (with a non-constant extremal profile in Theorem~1.4), while
+  $\mathcal{E}_{S(D)}^{\mathrm{sgn}}(\tau, T)$ is a hyperbolic disk centered away from $(0,1)$
+  attaining equality in Theorem~1.2. If $K$ is not origin-symmetric (with $0 \in \mathrm{int}(K)$),
+  replacing $K$ by $K_s = K \cap (-K)$ already reduces the body to its symmetric core; among
+  origin-symmetric planar bodies, strict inequality for non-ellipses for all $\lambda > 1$ is
+  expected from the equality cases of the Blaschke--Santal\'o and hyperbolic isodiametric
+  inequalities (not needed for Question~3 and not formalized here).
+
+\item \emph{Failure of pointwise condition-number comparison.} Let $K$ be the regular hexagon with
+  vertices $(\cos(k\pi/3), \sin(k\pi/3))$ ($0 \le k \le 5$), whose John and L\"owner ellipses are
+  both concentric Euclidean disks (the unique $D_6$-invariant normalization), and whose Minkowski
+  gauge is the maximum of $(2/\sqrt{3})|y|$, $|x + y/\sqrt{3}|$, and $|x - y/\sqrt{3}|$. Consider the trace-zero involution
+  \[
+  B = \begin{pmatrix} 1 & 0 \\ 2/\sqrt{3} & -1 \end{pmatrix},
+  \qquad \det B = -1, \quad B^{-1} = B.
+  \]
+  On the vertex pairs, $B(1,0) = (1, 2/\sqrt{3})$ has facet values $4/3$, $5/3$, and $1/3$;
+  $B(1/2, \sqrt{3}/2) = (1/2, -1/(2\sqrt{3}))$ has facet values $1/3$, $1/3$, and $2/3$; and
+  $B(1/2, -\sqrt{3}/2) = (1/2, 5/(2\sqrt{3}))$ has facet values $5/3$, $4/3$, and $1/3$. Thus
+  $\|B\|_K = \|B^{-1}\|_K = 5/3$ and $\kappa_K(B) = \|B\|_K \|B^{-1}\|_K = 25/9$. By contrast,
+  $B^{\mathsf{T}} B$ has trace $10/3$ and determinant $1$, hence eigenvalues $3$ and $1/3$, so
+  $\|B\|_D = \|B^{-1}\|_D = \sqrt{3} > 5/3$ and $\kappa_D(B) = 3 > 25/9$. In particular,
+  $B \in \mathcal{R}^{-}(K, 5/3) \setminus \mathcal{R}^{-}(D, 5/3)$ and
+  $\mathcal{C}_K^{-1}(5/3) \not\subseteq \mathcal{C}_D^{-1}(5/3)$ already on the trace-$0$
+  reflection slice: the integral de Sitter slab inequality (Theorem~1.3) is essential to compensate
+  the elongated directions of $\mathcal{H}_K^{\varepsilon}(\tau, T)$ by its pinched directions.
+
+\item \emph{Relation to hyperbolic constant-width sets.} Under projective duality between the Klein
+  disk model of $\mathbb{H}^2$ (the interior of the unit circle in $\mathbb{R}\mathbb{P}^2$) and
+  the exterior of the unit circle (identified with $\mathrm{dS}^2 / \{\pm 1\}$), a symmetric slab
+  in $\mathrm{dS}^2$ of width parameter $H$ is dual to a hyperbolic disk of radius
+  $\mathrm{arsinh}\,H$, and maximal $\mathrm{dS}^2$-slab sets may be compared with exterior polars
+  of sets of constant hyperbolic width studied by Fillmore~\cite{Fillmore1970} and
+  Ara\'ujo~\cite{Araujo1997}: whereas the minimum hyperbolic area at fixed constant width is
+  attained by the Reuleaux triangle rather than the disk, our complementary de Sitter measure is
+  maximized by the disk/slab via the Blaschke--Santal\'o inequality.
+
+\item \emph{Open questions.} Several further questions from~\cite{AlvarezPaiva2014} remain open:
+  \begin{itemize}
+  \item Higher dimensions $n \ge 3$ of Question~3: do origin-centered ellipsoids maximize
+    $\rho((K,0),\lambda)$ among all compact convex bodies $K \subset \mathbb{R}^n$ with
+    $0 \in \mathrm{int}(K)$ (or among all origin-symmetric convex bodies) for every $\lambda \ge 1$?
+  \item Question~4 of~\cite{AlvarezPaiva2014}: which convex bodies (or origin-symmetric convex
+    bodies) minimize $\rho((K,0),\lambda)$ as a function of $\lambda$ (including the comparison
+    between simplices and cubes noted in the comments on~\cite{AlvarezPaiva2014})?
+  \item Questions~1 and~2 of~\cite{AlvarezPaiva2014}: determining the affine invariants encoded in
+    the asymptotic expansion of $\rho((K,0),\lambda)$ as $\lambda \downarrow 1$ and as
+    $\lambda \to +\infty$, and characterizing the interior basepoints $x_0 \in \mathrm{int}(K)$
+    that extremize $\rho((K,x_0),\lambda)$.
+  \end{itemize}
+\end{enumerate}
+
+\subsection*{Acknowledgments}
+
+MathOverflow question~160754 (\emph{An affine invariant of convex bodies},
+\url{https://mathoverflow.net/questions/160754}) was posed on March~18, 2014 (edited March~19,
+2014) by Juan-Carlos \'Alvarez Paiva (\url{https://mathoverflow.net/users/21123/alvarezpaiva}).
+
+\begin{thebibliography}{10}
+
+\bibitem{AlvarezPaiva2014}
+J.-C. \'Alvarez Paiva, \emph{An affine invariant of convex bodies}, MathOverflow question~160754
+(asked March~18, 2014; edited March~19, 2014), \url{https://mathoverflow.net/questions/160754}.
+
+\bibitem{Araujo1997}
+P.~V. Ara\'ujo, \emph{Minimum area of a set of constant width in the hyperbolic plane},
+Geom.\ Dedicata \textbf{64} (1997), no.~1, 41--53.
+
+\bibitem{Ball1986}
+K.~M. Ball, \emph{Isometric problems in $\ell_p$ and sections of convex sets}, Ph.D.\ dissertation,
+Trinity College, University of Cambridge, 1986.
+
+\bibitem{Blaschke1917}
+W.~Blaschke, \emph{\"Uber affine Geometrie VII: Neue Extremeigenschaften von Ellipse und Ellipsoid},
+Ber.\ Verh.\ S\"achs.\ Akad.\ Wiss.\ Leipzig Math.-Phys.\ Kl.\ \textbf{69} (1917), 412--420.
+
+\bibitem{Fillmore1970}
+J.~P. Fillmore, \emph{Barbier's theorem in the Lobachevsky plane}, Proc.\ Amer.\ Math.\ Soc.\
+\textbf{24} (1970), 705--709.
+
+\bibitem{Leindler1972}
+L.~Leindler, \emph{On a certain converse of H\"older's inequality.\ II}, Acta Sci.\ Math.\ (Szeged)
+\textbf{33} (1972), 217--223.
+
+\bibitem{MeyerPajor1990}
+M.~Meyer and A.~Pajor, \emph{On the Blaschke--Santal\'o inequality}, Arch.\ Math.\ (Basel)
+\textbf{55} (1990), no.~1, 82--93.
+
+\bibitem{Prekopa1971}
+A.~Pr\'ekopa, \emph{Logarithmic concave measures with application to stochastic programming},
+Acta Sci.\ Math.\ (Szeged) \textbf{32} (1971), 301--316.
+
+\bibitem{Santalo1949}
+L.~A. Santal\'o, \emph{Un invariante af\'{\i}n para los cuerpos convexos del espacio de $n$
+dimensiones}, Portugal.\ Math.\ \textbf{8} (1949), no.~4, 155--161.
+
+\bibitem{Schmidt1948}
+E.~Schmidt, \emph{Der Brunn-Minkowskische Satz und sein Spiegeltheorem sowie die isoperimetrische
+Eigenschaft der Kugel in der euklidischen und hyperbolischen Geometrie}, Math.\ Ann.\ \textbf{120}
+(1948), 307--422.
+
+\end{thebibliography}
+
+\end{document}

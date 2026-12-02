@@ -1,0 +1,27 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow160754.mathoverflow_160754",
+    "Mathoverflow160754.rhoPos_le",
+    "Mathoverflow160754.rhoNeg_le",
+    "Mathoverflow160754.rho_disk",
+    "Mathoverflow160754.rhoPos_disk",
+    "Mathoverflow160754.rhoNeg_disk",
+    "Mathoverflow160754.rho_ellipse",
+    "Mathoverflow160754.rho_linear_image",
+    "Mathoverflow160754.rhoPos_linear_image",
+    "Mathoverflow160754.rhoNeg_linear_image",
+    "Mathoverflow160754.de_sitter_slab_ineq",
+    "Mathoverflow160754.de_sitter_slab_disk",
+    "Mathoverflow160754.circle_cotangent_ineq",
+    "Mathoverflow160754.hyperbolic_isodiametric_2d",
+    "Mathoverflow160754.hypArea_disk"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}
